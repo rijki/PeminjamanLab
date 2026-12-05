@@ -77,14 +77,31 @@
                         <x-input-label for="unit" value="Program Studi / Unit" />
                         <select id="unit" name="unit" class="mt-1 block w-full rounded-2xl border-marian-200 text-marian-950 shadow-sm focus:border-marian-500 focus:ring-marian-500">
                             <option value="">Pilih Program Studi / Unit</option>
-                            <option value="Teknologi Industri Benih" @selected(old('unit') === 'Teknologi Industri Benih')>Teknologi Industri Benih</option>
-                            <option value="Manajemen Agribisnis" @selected(old('unit') === 'Manajemen Agribisnis')>Manajemen Agribisnis</option>
-                            <option value="Analisis Kimia" @selected(old('unit') === 'Analisis Kimia')>Analisis Kimia</option>
-                            <option value="Teknologi Produksi dan Pengembangan Masyarakat Pertanian" @selected(old('unit') === 'Teknologi Produksi dan Pengembangan Masyarakat Pertanian')>Teknologi Produksi dan Pengembangan Masyarakat Pertanian</option>
-                            <option value="Teknologi dan Manajemen Perikanan Budidaya" @selected(old('unit') === 'Teknologi dan Manajemen Perikanan Budidaya')>Teknologi dan Manajemen Perikanan Budidaya</option>
-                            <option value="Teknologi Industri Pertanian" @selected(old('unit') === 'Teknologi Industri Pertanian')>Teknologi Industri Pertanian</option>
-                            <option value="Paravetiner" @selected(old('unit') === 'Paravetiner')>Paravetiner</option>
-                            <option value="Lainnya" @selected(old('unit') === 'Lainnya')>Lainnya</option>
+                            <optgroup label="Pertanian, Perkebunan, Peternakan & Perikanan">
+                                <option value="Teknologi dan Manajemen Produksi Perkebunan" @selected(old('unit') === 'Teknologi dan Manajemen Produksi Perkebunan')>Teknologi dan Manajemen Produksi Perkebunan</option>
+                                <option value="Teknologi dan Manajemen Ternak" @selected(old('unit') === 'Teknologi dan Manajemen Ternak')>Teknologi dan Manajemen Ternak</option>
+                                <option value="Teknologi dan Manajemen Pembenihan Ikan" @selected(old('unit') === 'Teknologi dan Manajemen Pembenihan Ikan')>Teknologi dan Manajemen Pembenihan Ikan</option>
+                                <option value="Paramedik Veteriner" @selected(old('unit') === 'Paramedik Veteriner')>Paramedik Veteriner</option>
+                                <option value="Pemuliaan Tanaman dan Teknologi Benih" @selected(old('unit') === 'Pemuliaan Tanaman dan Teknologi Benih')>Pemuliaan Tanaman dan Teknologi Benih</option>
+                                <option value="Teknologi Produksi dan Pengembangan Masyarakat Pertanian" @selected(old('unit') === 'Teknologi Produksi dan Pengembangan Masyarakat Pertanian')>Teknologi Produksi dan Pengembangan Masyarakat Pertanian</option>
+                            </optgroup>
+                            <optgroup label="Pangan, Kimia & Lingkungan">
+                                <option value="Supervisor Jaminan Mutu Pangan" @selected(old('unit') === 'Supervisor Jaminan Mutu Pangan')>Supervisor Jaminan Mutu Pangan</option>
+                                <option value="Manajemen Industri Jasa Makanan dan Gizi" @selected(old('unit') === 'Manajemen Industri Jasa Makanan dan Gizi')>Manajemen Industri Jasa Makanan dan Gizi</option>
+                                <option value="Analisis Kimia" @selected(old('unit') === 'Analisis Kimia')>Analisis Kimia</option>
+                                <option value="Teknik dan Manajemen Lingkungan" @selected(old('unit') === 'Teknik dan Manajemen Lingkungan')>Teknik dan Manajemen Lingkungan</option>
+                            </optgroup>
+                            <optgroup label="Teknologi & Informasi">
+                                <option value="Teknologi Rekayasa Perangkat Lunak" @selected(old('unit') === 'Teknologi Rekayasa Perangkat Lunak')>Teknologi Rekayasa Perangkat Lunak</option>
+                                <option value="Teknologi Rekayasa Komputer" @selected(old('unit') === 'Teknologi Rekayasa Komputer')>Teknologi Rekayasa Komputer</option>
+                            </optgroup>
+                            <optgroup label="Bisnis, Manajemen, Komunikasi & Pariwisata">
+                                <option value="Komunikasi Digital dan Media" @selected(old('unit') === 'Komunikasi Digital dan Media')>Komunikasi Digital dan Media</option>
+                                <option value="Ekowisata" @selected(old('unit') === 'Ekowisata')>Ekowisata</option>
+                                <option value="Manajemen Agribisnis" @selected(old('unit') === 'Manajemen Agribisnis')>Manajemen Agribisnis</option>
+                                <option value="Manajemen Industri" @selected(old('unit') === 'Manajemen Industri')>Manajemen Industri</option>
+                                <option value="Akuntansi" @selected(old('unit') === 'Akuntansi')>Akuntansi</option>
+                            </optgroup>
                         </select>
                         <x-input-error :messages="$errors->get('unit')" class="mt-2" />
                     </div>
