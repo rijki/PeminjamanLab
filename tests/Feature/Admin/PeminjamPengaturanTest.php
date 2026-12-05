@@ -145,15 +145,20 @@ class PeminjamPengaturanTest extends TestCase
 
     public function test_validasi_pengaturan_input_salah(): void
     {
+        // unit_maks_per_ajuan & batas_ambil_hari tidak lagi diatur admin → nilainya diabaikan
         $this->actingAs($this->admin)->put('/admin/pengaturan/aturan', [
             'lama_pinjam_maks' => 0,
             'unit_maks_per_ajuan' => 'tiga',
             'lama_penangguhan_hari' => -1,
             'batas_ambil_hari' => '',
-        ])->assertSessionHasErrors(['lama_pinjam_maks', 'unit_maks_per_ajuan', 'lama_penangguhan_hari', 'batas_ambil_hari']);
+            'syarat_peminjaman' => '1. Syarat uji validasi pengaturan.',
+        ])->assertSessionHasErrors(['lama_pinjam_maks', 'lama_penangguhan_hari'])
+            ->assertSessionDoesntHaveErrors(['unit_maks_per_ajuan', 'batas_ambil_hari']);
 
         // Nilai lama (default) tidak berubah
         $this->assertEquals(7, Pengaturan::angka(Pengaturan::LAMA_PINJAM_MAKS));
+        $this->assertEquals(3, Pengaturan::angka(Pengaturan::UNIT_MAKS_PER_AJUAN));
+        $this->assertEquals(1, Pengaturan::angka(Pengaturan::BATAS_AMBIL_HARI));
     }
 
     public function test_peminjam_tidak_bisa_akses_data_peminjam_dan_pengaturan(): void

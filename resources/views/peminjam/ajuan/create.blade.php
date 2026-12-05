@@ -83,7 +83,11 @@
                                 <option value="Teknologi Industri Benih" @selected(old('unit') == 'Teknologi Industri Benih')>Teknologi Industri Benih</option>
                                 <option value="Teknologi Produksi Ternak" @selected(old('unit') == 'Teknologi Produksi Ternak')>Teknologi Produksi Ternak</option>
                                 <option value="Paramedik Veteriner" @selected(old('unit') == 'Paramedik Veteriner')>Paramedik Veteriner</option>
+                                <option value="Paravetiner" @selected(old('unit') == 'Paravetiner')>Paravetiner</option>
                                 <option value="Teknologi Produksi dan Manajemen Perikanan Budidaya" @selected(old('unit') == 'Teknologi Produksi dan Manajemen Perikanan Budidaya')>Teknologi Produksi dan Manajemen Perikanan Budidaya</option>
+                                <option value="Teknologi dan Manajemen Perikanan Budidaya" @selected(old('unit') == 'Teknologi dan Manajemen Perikanan Budidaya')>Teknologi dan Manajemen Perikanan Budidaya</option>
+                                <option value="Teknologi Produksi dan Pengembangan Masyarakat Pertanian" @selected(old('unit') == 'Teknologi Produksi dan Pengembangan Masyarakat Pertanian')>Teknologi Produksi dan Pengembangan Masyarakat Pertanian</option>
+                                <option value="Teknologi Industri Pertanian" @selected(old('unit') == 'Teknologi Industri Pertanian')>Teknologi Industri Pertanian</option>
                             </optgroup>
                             <optgroup label="Pangan, Kimia, Lingkungan">
                                 <option value="Teknologi Pangan" @selected(old('unit') == 'Teknologi Pangan')>Teknologi Pangan</option>
