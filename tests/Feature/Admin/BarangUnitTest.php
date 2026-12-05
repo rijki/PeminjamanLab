@@ -35,7 +35,7 @@ class BarangUnitTest extends TestCase
 
     private function barang(string $kode = 'PRJ'): Barang
     {
-        return Barang::create(['kategori_id' => $this->kategori->id, 'kode' => $kode, 'nama' => 'Proyektor']);
+        return Barang::create(['kategori_id' => $this->kategori->id, 'kode' => $kode, 'tipe' => 'unit', 'nama' => 'Proyektor']);
     }
 
     private function tambahUnit(Barang $barang, int|string $jumlah, string $kondisi = 'baik')
@@ -55,6 +55,7 @@ class BarangUnitTest extends TestCase
         $this->actingAs($this->admin)->post('/admin/barang', [
             'kategori_id' => $this->kategori->id,
             'kode' => ' lpt ',
+            'tipe' => 'unit',
             'nama' => 'Laptop',
             'foto' => UploadedFile::fake()->image('laptop.jpg'),
         ])->assertSessionHasNoErrors()->assertSessionHas('success');
@@ -71,13 +72,14 @@ class BarangUnitTest extends TestCase
         $this->actingAs($this->admin)->post('/admin/barang', [
             'kategori_id' => 999,
             'kode' => 'PRJ',
+            'tipe' => 'unit',
             'nama' => '',
             'foto' => UploadedFile::fake()->create('dokumen.pdf', 100, 'application/pdf'),
         ])->assertSessionHasErrors(['kategori_id', 'kode', 'nama', 'foto']);
 
-        $this->post('/admin/barang', ['kategori_id' => $this->kategori->id, 'kode' => 'P1', 'nama' => 'X'])
+        $this->post('/admin/barang', ['kategori_id' => $this->kategori->id, 'kode' => 'P1', 'tipe' => 'unit', 'nama' => 'X'])
             ->assertSessionHasErrors('kode');
-        $this->post('/admin/barang', ['kategori_id' => $this->kategori->id, 'kode' => 'ABCDEF', 'nama' => 'X'])
+        $this->post('/admin/barang', ['kategori_id' => $this->kategori->id, 'kode' => 'ABCDEF', 'tipe' => 'unit', 'nama' => 'X'])
             ->assertSessionHasErrors('kode');
     }
 
@@ -86,6 +88,7 @@ class BarangUnitTest extends TestCase
         $this->actingAs($this->admin)->post('/admin/barang', [
             'kategori_id' => $this->kategori->id,
             'kode' => 'KMR',
+            'tipe' => 'unit',
             'nama' => 'Kamera',
             'foto' => UploadedFile::fake()->image('besar.jpg')->size(3000),
         ])->assertSessionHasErrors('foto');

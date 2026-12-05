@@ -34,6 +34,24 @@
                 </div>
             </div>
 
+            <div x-data="{ tipe: '{{ old('tipe', $barang->tipe?->value ?? 'unit') }}' }">
+                <div class="grid gap-4 sm:grid-cols-3">
+                    <div>
+                        <x-input-label for="tipe" value="Tipe Barang *" />
+                        <x-select id="tipe" name="tipe" class="mt-1 block w-full" x-model="tipe" required>
+                            <option value="unit">Unit fisik (QR per unit)</option>
+                            <option value="jumlah">Jumlah / stok (tanpa unit QR)</option>
+                        </x-select>
+                    </div>
+                    <div x-show="tipe === 'jumlah'">
+                        <x-input-label for="stok" value="Stok Awal *" />
+                        <x-text-input id="stok" type="number" min="0" name="stok" class="mt-1 block w-full"
+                                      :value="old('stok', $barang->stok ?? 0)" x-bind:required="tipe === 'jumlah'" />
+                        <x-input-error :messages="$errors->get('stok')" class="mt-2" />
+                    </div>
+                </div>
+            </div>
+
             <div>
                 <x-input-label for="kategori_id" value="Kategori *" />
                 <x-select id="kategori_id" name="kategori_id" class="mt-1 block w-full" required>

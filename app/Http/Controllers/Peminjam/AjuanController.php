@@ -41,6 +41,36 @@ class AjuanController extends Controller
         return response()->download($file, 'Template Surat Permohonan Peminjaman Alat.'.pathinfo($file, PATHINFO_EXTENSION));
     }
 
+    public function scan(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $kode = trim($request->input('kode', ''));
+        if ($kode === '') {
+            return response()->json(['message' => 'Kode kosong'], 422);
+        }
+
+        // Cek apakah kode merupakan kode unit (misal MKR-001)
+        $unit = \App\Models\UnitBarang::where('kode_unit', 'like', $kode)->first();
+        if ($unit) {
+            return response()->json([
+                'barang_id' => $unit->barang_id,
+                'nama' => $unit->barang->nama,
+                'kode' => $unit->barang->kode,
+            ]);
+        }
+
+        // Atau kode jenis barang langsung (misal MKR)
+        $barang = Barang::where('kode', 'like', $kode)->first();
+        if ($barang) {
+            return response()->json([
+                'barang_id' => $barang->id,
+                'nama' => $barang->nama,
+                'kode' => $barang->kode,
+            ]);
+        }
+
+        return response()->json(['message' => "Kode '{$kode}' tidak ditemukan."], 404);
+    }
+
     public function store(AjuanRequest $request, IdentitasPeminjamService $identitas, PeminjamanService $service): RedirectResponse
     {
         // Surat disimpan di disk privat (berisi data pribadi), hanya admin yang bisa membuka

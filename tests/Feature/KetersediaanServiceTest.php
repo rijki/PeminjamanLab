@@ -168,7 +168,8 @@ class KetersediaanServiceTest extends TestCase
                 // Pinjaman terlambat (rencana < hari ini) memblokir semua tanggal ke depan
                 $terlambat = $r['status'] === 'dipinjam' && $r['selesai']->lt($hariIni);
                 $tabrakan = $r['mulai']->lte($selesai) && ($terlambat || $r['selesai']->gte($mulai));
-                if ($tabrakan && in_array($r['status'], ['disetujui', 'dipinjam'], true)) {
+                // Service: menunggu + disetujui memblokir; dipinjam hanya jika belum kembali
+                if ($tabrakan && in_array($r['status'], ['menunggu', 'disetujui', 'dipinjam'], true)) {
                     $terpakai += $r['jumlah'];
                 }
             }

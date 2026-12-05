@@ -95,12 +95,22 @@ class PersetujuanAjuanTest extends TestCase
     public function test_ajuan_yang_disetujui_mengurangi_stok_untuk_ajuan_berikutnya(): void
     {
         $prj = $this->buatBarang('PRJ', 2);
+        // Tambah 2 unit supaya total 4
+        $prj->unit()->createMany([
+            ['lokasi_id' => $prj->unit()->value('lokasi_id'), 'kode_unit' => 'PRJ-003'],
+            ['lokasi_id' => $prj->unit()->value('lokasi_id'), 'kode_unit' => 'PRJ-004'],
+        ]);
+
         $a = $this->buatPeminjaman($this->peminjam, 'menunggu', '2026-10-11', '2026-10-13', [$prj->id => 2]);
-        $bentrok = $this->buatPeminjaman(User::factory()->create(), 'menunggu', '2026-10-13', '2026-10-14', [$prj->id => 1]);
-        $aman = $this->buatPeminjaman(User::factory()->create(), 'menunggu', '2026-10-14', '2026-10-15', [$prj->id => 2]);
 
         $this->setujui($a)->assertSessionHas('success');
+
+        // Ajuan bertabrakan (13-14 sengaja menunggu) harus gagal karena stok pakai A.
+        $bentrok = $this->buatPeminjaman(User::factory()->create(), 'disetujui', '2026-10-13', '2026-10-14', [$prj->id => 1]);
         $this->setujui($bentrok)->assertSessionHas('error');
+
+        // Ajuan di tanggal aman harus berhasil.
+        $aman = $this->buatPeminjaman(User::factory()->create(), 'menunggu', '2026-10-14', '2026-10-15', [$prj->id => 2]);
         $this->setujui($aman)->assertSessionHas('success');
     }
 

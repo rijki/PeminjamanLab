@@ -40,7 +40,7 @@
     </div>
 
     <div class="mt-6 grid items-start gap-6 lg:[grid-template-columns:minmax(0,1fr)_20rem]"
-         x-data="formAjuan(@js($barisAwal), @js(old('tanggal_pinjam', now()->toDateString())), @js(old('tanggal_rencana_kembali', now()->addDay()->toDateString())), {{ $maksUnit }}, @js($namaBarang))"
+         x-data="formAjuan(@js($barisAwal), @js(old('tanggal_pinjam', now()->toDateString())), @js(old('tanggal_rencana_kembali', now()->addDay()->toDateString())), {{ $maksUnit }}, @js($namaBarang), @js(route('peminjam.ajuan.scan')))"
          x-init="cekStok()">
 
         <form method="POST" action="{{ route('peminjam.ajuan.store') }}" enctype="multipart/form-data" class="space-y-6 rounded-5xl bg-white p-5 shadow-lembut ring-1 ring-marian-100 sm:p-8">
@@ -144,6 +144,50 @@
                     <span class="flex h-8 w-8 items-center justify-center rounded-full bg-marian-800 text-sm text-white">3</span> Alat yang Dipinjam
                 </legend>
                 <p class="mt-2 text-xs text-marian-500">Sisa unit dihitung untuk rentang tanggal di atas.</p>
+
+                {{-- Scan QR alat (kamera HP) + kode manual → resolve barang & tambah otomatis ke form ajuan --}}
+                <div class="mt-3" x-data="{ kode: '', pesan: '', kameraAktif: false, scannerObj: null,
+                    async scanKode() {
+                        const k = (this.kode || '').trim();
+                        if (!k) return;
+                        await this.$root.tambahScan(k);
+                        this.kode = '';
+                    },
+                    async toggleKamera() {
+                        this.kameraAktif = !this.kameraAktif;
+                        if (!this.kameraAktif) { if (this.scannerObj) { try { await this.scannerObj.stop(); } catch(e){} this.scannerObj=null; } return; }
+                        // muat html5-qrcode lokal, bukan CDN
+                        if (!window.Html5Qrcode) {
+                            await new Promise((resolve, reject) => {
+                                const s = document.createElement('script');
+                                s.src = '/vendor/html5-qrcode/html5-qrcode.min.js';
+                                s.onload = resolve; s.onerror = reject;
+                                document.head.appendChild(s);
+                            });
+                        }
+                        this.$nextTick(() => {
+                            const Html5Qrcode = window.Html5Qrcode;
+                            this.scannerObj = new Html5Qrcode('scanner-qr');
+                            this.scannerObj.start(
+                                { facingMode: 'environment' },
+                                { fps: 10, qrbox: 240 },
+                                async (decodedText) => { await this.$root.tambahScan(decodedText); },
+                                () => {}
+                            ).catch(() => { this.kameraAktif = false; });
+                        });
+                    }
+                }">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input type="text" x-model="kode" placeholder="Ketik kode unit (mis. MKR-001) atau kode barang (MKR)"
+                               class="flex-1 min-w-[12rem] rounded-xl border-marian-200 bg-white text-marian-950 shadow-sm focus:border-marian-500 focus:ring-marian-500"
+                               @keydown.enter.prevent="scanKode()">
+                        <button type="button" @click="scanKode()" class="rounded-xl bg-marian-800 px-4 py-2.5 text-sm font-bold text-white hover:bg-marian-900">Tambah dari kode</button>
+                        <button type="button" @click="toggleKamera()" class="rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-marian-900 ring-1 ring-marian-200 hover:bg-marian-50">
+                            <span x-text="kameraAktif ? 'Tutup kamera' : 'Scan QR kamera'"></span>
+                        </button>
+                    </div>
+                    <div id="scanner-qr" class="mt-3 w-full max-w-sm" x-show="kameraAktif"></div>
+                </div>
 
                 <div class="mt-3 space-y-3">
                     <template x-for="(baris, i) in items" :key="i">
@@ -271,9 +315,9 @@
 
     <script>
         // Komponen Alpine untuk baris alat dinamis + cek sisa unit ke server
-        function formAjuan(items, mulai, selesai, maksUnit, nama) {
+        function formAjuan(items, mulai, selesai, maksUnit, nama, routeScan) {
             return {
-                items, mulai, selesai, maksUnit, nama, stok: {},
+                items, mulai, selesai, maksUnit, nama, stok: {}, routeScan,
                 tambah() { this.items.push({ barang_id: '', jumlah: 1 }); },
                 hapus(i) { this.items.splice(i, 1); this.cekStok(); },
                 total() { return this.items.reduce((t, b) => t + (parseInt(b.jumlah) || 0), 0); },
@@ -281,6 +325,23 @@
                     if (!this.mulai || !this.selesai) return null;
                     const hari = (new Date(this.selesai) - new Date(this.mulai)) / 86400000;
                     return hari >= 0 ? hari : null;
+                },
+                async tambahScan(kode) {
+                    const k = (kode || '').trim();
+                    if (!k) return;
+                    try {
+                        const res = await fetch(this.routeScan, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+                            body: new URLSearchParams({ kode: k }),
+                        });
+                        const data = await res.json();
+                        if (!res.ok || !data.barang_id) return;
+                        // Hindari duplikat barang yang sama
+                        if (this.items.find(b => b.barang_id === data.barang_id)) return;
+                        this.items.push({ barang_id: data.barang_id, jumlah: 1 });
+                        this.cekStok();
+                    } catch (e) { /* abaikan; server tetap memvalidasi saat kirim */ }
                 },
                 async cekStok() {
                     const ids = this.items.map(b => b.barang_id).filter(Boolean);

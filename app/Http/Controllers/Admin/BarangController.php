@@ -46,7 +46,9 @@ class BarangController extends Controller
 
     public function store(BarangRequest $request): RedirectResponse
     {
-        $data = $request->safe()->except(['foto', 'hapus_foto']);
+        $data = $request->safe()->except(['foto', 'hapus_foto', 'stok']);
+        $data['tipe'] = $request->string('tipe')->value();
+        $data['stok'] = $request->input('tipe') === 'jumlah' ? (int) $request->input('stok') : 0;
 
         if ($request->hasFile('foto')) {
             $data['foto'] = $request->file('foto')->store('barang', 'public');
@@ -77,7 +79,9 @@ class BarangController extends Controller
 
     public function update(BarangRequest $request, Barang $barang): RedirectResponse
     {
-        $data = $request->safe()->except(['foto', 'hapus_foto']);
+        $data = $request->safe()->except(['foto', 'hapus_foto', 'stok']);
+        $data['tipe'] = $request->string('tipe')->value();
+        $data['stok'] = $request->input('tipe') === 'jumlah' ? (int) $request->input('stok') : 0;
 
         // Ganti foto: hapus file lama supaya storage tidak menumpuk
         if ($request->hasFile('foto')) {

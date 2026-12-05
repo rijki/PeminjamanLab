@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\TipeBarang;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -15,7 +16,11 @@ class Barang extends Model
 
     protected $table = 'barang';
 
-    protected $fillable = ['kategori_id', 'kode', 'nama', 'deskripsi', 'foto'];
+    protected $fillable = ['kategori_id', 'kode', 'tipe', 'stok', 'nama', 'deskripsi', 'foto'];
+
+    protected $casts = [
+        'tipe' => TipeBarang::class,
+    ];
 
     public function kategori(): BelongsTo
     {

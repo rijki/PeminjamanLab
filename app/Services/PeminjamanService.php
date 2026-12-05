@@ -108,8 +108,8 @@ class PeminjamanService
             // Kunci baris barang: dua admin yang menyetujui barang sama harus antre
             Barang::whereIn('id', array_keys($permintaan))->lockForUpdate()->get();
 
-            // Cek ULANG ketersediaan di dalam transaksi (bukan hanya stok hari ini)
-            $kurang = $this->ketersediaan->kekurangan($permintaan, $p->tanggal_pinjam, $p->tanggal_rencana_kembali);
+            // Cek ULANG: tidak hitung ajuan menunggu lain (hanya disetujui + dipinjam)
+            $kurang = $this->ketersediaan->kekurangan($permintaan, $p->tanggal_pinjam, $p->tanggal_rencana_kembali, $p->id, false);
             if ($kurang !== []) {
                 $nama = Barang::whereIn('id', array_keys($kurang))->pluck('nama', 'id');
                 $pesan = collect($kurang)->map(fn ($sisa, $id) => "{$nama[$id]} (diminta {$permintaan[$id]}, sisa {$sisa})")->join(', ');

@@ -20,6 +20,7 @@ Route::name('peminjam.')->group(function () {
     Route::get('/ketersediaan', Peminjam\KetersediaanController::class)->middleware('throttle:60,1')->name('ketersediaan');
 
     Route::get('/ajuan', [Peminjam\AjuanController::class, 'create'])->name('ajuan.create');
+    Route::post('/ajuan/scan', [Peminjam\AjuanController::class, 'scan'])->name('ajuan.scan');
     Route::get('/ajuan/template-surat', [Peminjam\AjuanController::class, 'templateSurat'])->name('ajuan.template');
     // Dibatasi supaya form publik tidak dibanjiri kiriman
     Route::post('/ajuan', [Peminjam\AjuanController::class, 'store'])->middleware('throttle:10,1')->name('ajuan.store');

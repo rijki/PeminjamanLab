@@ -24,14 +24,25 @@ class BarangRequest extends FormRequest
 
     public function rules(): array
     {
-        return [
+        $edit = $this->route('barang');
+        $rules = [
             'kategori_id' => ['required', 'ulid', 'exists:kategori,id'],
-            'kode' => ['required', 'regex:/^[A-Z]{2,5}$/', Rule::unique('barang', 'kode')->ignore($this->route('barang'))],
+            'kode' => ['required', 'regex:/^[A-Z]{2,5}$/', Rule::unique('barang', 'kode')->ignore($edit)],
+            'tipe' => ['required', Rule::in(['unit', 'jumlah'])],
             'nama' => ['required', 'string', 'max:150'],
             'deskripsi' => ['nullable', 'string', 'max:2000'],
             'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'hapus_foto' => ['nullable', 'boolean'],
         ];
+
+        // Stok wajib hanya untuk tipe jumlah
+        if ($this->input('tipe') === 'jumlah') {
+            $rules['stok'] = ['required', 'integer', 'min:0'];
+        } else {
+            $rules['stok'] = ['nullable', 'integer', 'min:0'];
+        }
+
+        return $rules;
     }
 
     public function after(): array
