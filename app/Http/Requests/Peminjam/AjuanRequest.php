@@ -47,8 +47,8 @@ class AjuanRequest extends FormRequest
             'tujuan' => ['required', 'string', 'min:5', 'max:500'],
             // Wajib menyetujui syarat peminjaman (teks syarat diatur admin)
             'setuju_syarat' => ['accepted'],
-            // Surat permohonan wajib: PDF/DOC/DOCX maks 4 MB
-            'surat_peminjaman' => ['required', 'file', 'mimes:pdf,doc,docx', 'max:4096'],
+            // Surat permohonan opsional
+            'surat_peminjaman' => ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:4096'],
             'tanggal_pinjam' => ['required', 'date', 'after_or_equal:today'],
             'tanggal_rencana_kembali' => ['required', 'date', 'after_or_equal:tanggal_pinjam'],
             'items' => ['required', 'array', 'min:1'],
@@ -97,11 +97,7 @@ class AjuanRequest extends FormRequest
                     $validator->errors()->add('tanggal_rencana_kembali', "Lama pinjam maksimal {$maksHari} hari.");
                 }
 
-                $maksUnit = Pengaturan::angka(Pengaturan::UNIT_MAKS_PER_AJUAN);
-                $total = collect($this->input('items'))->sum('jumlah');
-                if ($total > $maksUnit) {
-                    $validator->errors()->add('items', "Total maksimal {$maksUnit} unit per ajuan (Anda meminta {$total}).");
-                }
+
 
                 // Peringatan awal ketersediaan; dicek ulang saat admin menyetujui
                 $permintaan = collect($this->input('items'))->pluck('jumlah', 'barang_id')->map(fn ($j) => (int) $j)->all();

@@ -62,14 +62,17 @@ class SuratPeminjamanTest extends TestCase
 
     public function test_surat_wajib_dan_format_ukuran_divalidasi(): void
     {
+        // Surat opsional, null boleh
         $this->post('/ajuan', $this->dataAjuan(['surat_peminjaman' => null]))
-            ->assertSessionHasErrors(['surat_peminjaman' => 'Unggah surat peminjaman (PDF, DOC, atau DOCX).']);
+            ->assertSessionDoesntHaveErrors();
+
+        // Format salah
         $this->post('/ajuan', $this->dataAjuan(['surat_peminjaman' => UploadedFile::fake()->image('foto.jpg')]))
             ->assertSessionHasErrors(['surat_peminjaman' => 'Surat peminjaman harus berformat PDF, DOC, atau DOCX.']);
+
+        // Ukuran > 4MB
         $this->post('/ajuan', $this->dataAjuan(['surat_peminjaman' => UploadedFile::fake()->create('besar.pdf', 5000, 'application/pdf')]))
             ->assertSessionHasErrors(['surat_peminjaman' => 'Ukuran surat peminjaman maksimal 4 MB.']);
-
-        $this->assertSame(0, Peminjaman::count());
     }
 
     public function test_surat_disimpan_privat_dan_hanya_admin_bisa_membuka(): void

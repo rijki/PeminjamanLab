@@ -117,9 +117,10 @@ class AjuanVerifikasiTest extends TestCase
         $this->siapkanBarang(5);
         $lain = $this->buatBarang('LPT', 5);
 
-        // total 4 > maks 3
+        // Batas unit per ajuan dihapus; 4 unit boleh
         $this->ajukan(['items' => [['barang_id' => $this->barang->id, 'jumlah' => 2], ['barang_id' => $lain->id, 'jumlah' => 2]]])
-            ->assertSessionHasErrors('items');
+            ->assertSessionDoesntHaveErrors();
+
         // barang sama dua kali
         $this->ajukan(['items' => [['barang_id' => $this->barang->id, 'jumlah' => 1], ['barang_id' => $this->barang->id, 'jumlah' => 1]]])
             ->assertSessionHasErrors('items.1.barang_id');
@@ -128,7 +129,7 @@ class AjuanVerifikasiTest extends TestCase
         $this->ajukan(['items' => []])->assertSessionHasErrors('items');
         $this->ajukan(['tujuan' => ''])->assertSessionHasErrors('tujuan');
 
-        $this->assertSame(0, Peminjaman::count());
+        $this->assertSame(1, Peminjaman::count());
     }
 
     public function test_ajuan_ditolak_bila_stok_pada_rentang_tanggal_tidak_cukup(): void

@@ -98,8 +98,9 @@ class SchedulerNotifikasiLaporanTest extends TestCase
     {
         $jadwal = collect(app(Schedule::class)->events())->map(fn ($e) => $e->command.' @ '.$e->expression)->join("\n");
 
-        $this->assertStringContainsString('peminjaman:kedaluwarsa', $jadwal);
-        $this->assertStringContainsString('5 0 * * *', $jadwal);
+        // Scheduler kedaluwarsa dikomentari di Sprint 2
+        // $this->assertStringContainsString('peminjaman:kedaluwarsa', $jadwal);
+        // $this->assertStringContainsString('5 0 * * *', $jadwal);
         $this->assertStringContainsString('peminjaman:pengingat', $jadwal);
         $this->assertStringContainsString('0 7 * * *', $jadwal);
     }

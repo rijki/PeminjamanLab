@@ -3,7 +3,7 @@
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <meta name="theme-color" content="#263C92">
 
-<title>{{ isset($title) ? $title.' — ' : '' }}{{ config('app.name', 'Peminjaman Alat') }}</title>
+<title>{{ isset($title) ? $title.' — ' : '' }}{{ config('app.name', 'Inventaris') }}</title>
 
 <!-- Fonts (bunny.net: alternatif Google Fonts yang ramah privasi) -->
 <link rel="preconnect" href="https://fonts.bunny.net">

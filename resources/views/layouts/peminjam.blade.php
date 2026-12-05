@@ -22,7 +22,7 @@
                             <x-ikon-alat nama="labu" class="h-6 w-6" />
                         </span>
                         <span class="min-w-0 leading-tight">
-                            <span class="block truncate text-sm font-extrabold text-marian-900">Peminjaman Alat</span>
+                            <span class="block truncate text-sm font-extrabold text-marian-900">Inventaris</span>
                             <span class="block truncate text-[11px] font-medium text-marian-500">{{ config('peminjaman.mitra_singkat') }}</span>
                         </span>
                     </a>
@@ -85,7 +85,7 @@
                     <div>
                         <div class="flex items-center gap-2.5">
                             <span class="flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white"><x-ikon-alat nama="labu" class="h-6 w-6" /></span>
-                            <span class="text-base font-extrabold text-white">Peminjaman Alat</span>
+                            <span class="text-base font-extrabold text-white">Inventaris</span>
                         </div>
                         <p class="mt-3 text-sm leading-relaxed text-marian-200">{{ config('peminjaman.mitra') }}</p>
                     </div>

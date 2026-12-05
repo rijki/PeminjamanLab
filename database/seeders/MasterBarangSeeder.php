@@ -43,6 +43,8 @@ class MasterBarangSeeder extends Seeder
             $barang = Barang::create([
                 'kategori_id' => $kategori[$namaKategori]->id,
                 'kode' => $prefix,
+                'tipe' => 'unit',
+                'stok' => 0,
                 'nama' => $nama,
                 'deskripsi' => $deskripsi,
                 'foto' => $this->foto($prefix),
@@ -66,6 +68,37 @@ class MasterBarangSeeder extends Seeder
         ]);
         UnitBarang::where('kode_unit', 'MPP-002')->update([
             'kondisi' => KondisiUnit::Hilang, 'status' => StatusUnit::Hilang,
+        ]);
+
+        // Barang tipe jumlah (tanpa unit fisik)
+        Barang::create([
+            'kategori_id' => $kategori['Alat Ukur & Analisis']->id,
+            'kode' => 'SLD',
+            'tipe' => 'jumlah',
+            'stok' => 50,
+            'nama' => 'Slide Kaca Kultur',
+            'deskripsi' => 'Slide kaca steril untuk kultur jaringan, kemasan satuan atau paket bulk.',
+            'foto' => null,
+        ]);
+
+        Barang::create([
+            'kategori_id' => $kategori['Wadah & Gelas Kultur']->id,
+            'kode' => 'BTL',
+            'tipe' => 'jumlah',
+            'stok' => 100,
+            'nama' => 'Botol Kultur Steril',
+            'deskripsi' => 'Botol kaca steril 250 mL dan 500 mL untuk media kultur.',
+            'foto' => null,
+        ]);
+
+        Barang::create([
+            'kategori_id' => $kategori['Persiapan Media & Sterilisasi']->id,
+            'kode' => 'AGR',
+            'tipe' => 'jumlah',
+            'stok' => 25,
+            'nama' => 'Agar Steril (Paket)',
+            'deskripsi' => 'Agar murni steril dalam botol, siap dilarutkan untuk media kultur.',
+            'foto' => null,
         ]);
     }
 

@@ -63,10 +63,10 @@ class KetersediaanTest extends TestCase
         }
     }
 
-    public function test_status_selain_disetujui_dan_dipinjam_tidak_mengurangi_stok(): void
+    public function test_status_selain_menunggu_disetujui_dan_dipinjam_tidak_mengurangi_stok(): void
     {
         $b = $this->buatBarang('PRJ', 2);
-        foreach (['menunggu', 'ditolak', 'dibatalkan', 'kedaluwarsa', 'selesai'] as $status) {
+        foreach (['ditolak', 'dibatalkan', 'kedaluwarsa', 'selesai'] as $status) {
             $this->buatPeminjaman($this->user, $status, '2026-10-10', '2026-10-12', [$b->id => 2]);
         }
 

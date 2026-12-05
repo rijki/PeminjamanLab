@@ -11,7 +11,7 @@
                 <a href="{{ route('peminjam.katalog.index') }}" class="relative flex items-center gap-2.5">
                     <span class="flex h-10 w-10 items-center justify-center rounded-full bg-white/15"><x-ikon-alat nama="labu" class="h-6 w-6" /></span>
                     <span class="leading-tight">
-                        <span class="block text-sm font-extrabold">Peminjaman Alat</span>
+                        <span class="block text-sm font-extrabold">Inventaris</span>
                         <span class="block text-xs text-marian-200">{{ config('peminjaman.mitra_singkat') }}</span>
                     </span>
                 </a>
@@ -24,7 +24,7 @@
                 <a href="{{ route('peminjam.katalog.index') }}" class="mb-6 flex items-center gap-2.5 md:hidden">
                     <span class="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-marian-900 to-marian-600 text-white"><x-ikon-alat nama="labu" class="h-6 w-6" /></span>
                     <span class="leading-tight">
-                        <span class="block text-sm font-extrabold text-marian-900">Peminjaman Alat</span>
+                        <span class="block text-sm font-extrabold text-marian-900">Inventaris</span>
                         <span class="block text-xs text-marian-500">{{ config('peminjaman.mitra_singkat') }}</span>
                     </span>
                 </a>

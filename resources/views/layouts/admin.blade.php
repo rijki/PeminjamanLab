@@ -16,7 +16,7 @@
                 <div class="flex h-16 items-center gap-2 border-b border-white/10 px-5">
                     <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white"><x-ikon-alat nama="labu" class="h-5 w-5" /></span>
                     <div class="leading-tight">
-                        <div class="text-sm font-extrabold text-white">Peminjaman Alat</div>
+                        <div class="text-sm font-extrabold text-white">Inventaris</div>
                         <div class="text-xs text-marian-300">Panel Admin · <a href="{{ route('peminjam.katalog.index') }}" class="hover:text-white">Lihat situs</a></div>
                     </div>
                 </div>

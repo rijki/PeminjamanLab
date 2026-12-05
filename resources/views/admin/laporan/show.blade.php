@@ -2,9 +2,16 @@
     <x-slot name="header"><span class="text-sm text-marian-500">Laporan</span></x-slot>
 
     <x-admin.judul :judul="$laporan['judul']">
-        @php $q = request()->only(['dari', 'sampai']); @endphp
-        <x-link-button variant="secondary" :href="route('admin.laporan.show', array_merge(['jenis' => $laporan['jenis'], 'format' => 'pdf'], $q))">Unduh PDF</x-link-button>
-        <x-link-button :href="route('admin.laporan.show', array_merge(['jenis' => $laporan['jenis'], 'format' => 'excel'], $q))">Unduh Excel</x-link-button>
+        <div class="flex flex-wrap items-center gap-2">
+            <x-select name="jenis_nav" onchange="window.location.href = this.value">
+                @foreach (App\Services\LaporanService::JENIS as $jenis => $label)
+                    <option value="{{ route('admin.laporan.show', $jenis) }}" @selected(request('jenis') == $jenis)>{{ $label }}</option>
+                @endforeach
+            </x-select>
+            @php $q = request()->only(['dari', 'sampai']); @endphp
+            <x-link-button variant="secondary" :href="route('admin.laporan.show', array_merge(['jenis' => $laporan['jenis'], 'format' => 'pdf'], $q))">Unduh PDF</x-link-button>
+            <x-link-button :href="route('admin.laporan.show', array_merge(['jenis' => $laporan['jenis'], 'format' => 'excel'], $q))">Unduh Excel</x-link-button>
+        </div>
     </x-admin.judul>
 
     <div class="rounded-3xl bg-white shadow-lembut ring-1 ring-marian-100">

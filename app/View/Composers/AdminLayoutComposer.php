@@ -68,15 +68,8 @@ class AdminLayoutComposer
                 ]],
             ['label' => 'Scan Barcode', 'route' => 'admin.scan.index', 'aktif' => 'admin.scan.*', 'pola' => ['admin.scan.*'],
                 'deskripsi' => 'Pemindaian barcode untuk mencatat penyerahan dan pengembalian barang'],
-            ['grup' => 'Laporan', 'pola' => ['admin.laporan.*'],
-                'deskripsi' => 'Rekapitulasi transaksi, pengembalian, inventaris, keterlambatan, dan statistik pemakaian',
-                'items' => collect(self::LAPORAN)->map(fn ($label, $jenis) => [
-                    'label' => $label,
-                    'route' => 'admin.laporan.show',
-                    'params' => ['jenis' => $jenis],
-                    // aktif bila sedang membuka laporan jenis ini
-                    'aktif' => $this->request->routeIs('admin.laporan.show') && $this->request->route('jenis') === $jenis,
-                ])->values()->all()],
+            ['label' => 'Laporan', 'route' => 'admin.laporan.index', 'aktif' => 'admin.laporan.*', 'pola' => ['admin.laporan.*'],
+                'deskripsi' => 'Rekapitulasi transaksi, pengembalian, inventaris, keterlambatan, dan statistik pemakaian'],
             ['grup' => 'Pengaturan', 'pola' => ['admin.pengaturan.*', 'admin.akun-admin.*'],
                 'deskripsi' => 'Pengelolaan data admin dan aturan peminjaman',
                 'items' => [
