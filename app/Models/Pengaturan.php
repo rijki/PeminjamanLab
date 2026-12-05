@@ -13,11 +13,13 @@ class Pengaturan extends Model
 
     public const LAMA_PINJAM_MAKS = 'lama_pinjam_maks';
 
+    /** Maksimal unit per ajuan (tidak diubah admin setelah revisi user; nilai tetap). */
     public const UNIT_MAKS_PER_AJUAN = 'unit_maks_per_ajuan';
 
     /** Lama penangguhan pengajuan (hari) setelah mengembalikan terlambat; 0 = tanpa penangguhan. */
     public const LAMA_PENANGGUHAN_HARI = 'lama_penangguhan_hari';
 
+    /** Batas waktu pengambilan ajuan disetujui (hari). */
     public const BATAS_AMBIL_HARI = 'batas_ambil_hari';
 
     /** Estimasi lama peninjauan ajuan (hari kerja), ditampilkan di form ajuan. */

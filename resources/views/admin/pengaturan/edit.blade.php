@@ -4,10 +4,8 @@
     // [key, label, satuan, min, max, keterangan]
     $kolom = [
         [Pengaturan::LAMA_PINJAM_MAKS, 'Lama pinjam maksimal', 'hari', 1, 90, 'Rentang tanggal pinjam sampai rencana kembali tidak boleh melebihi nilai ini.'],
-        [Pengaturan::UNIT_MAKS_PER_AJUAN, 'Maksimal unit per ajuan', 'unit', 1, 20, 'Total jumlah semua barang dalam satu ajuan.'],
         [Pengaturan::LAMA_PENANGGUHAN_HARI, 'Lama penangguhan setelah terlambat', 'hari', 0, 90, 'Peminjam yang mengembalikan terlambat tidak bisa mengajukan selama sekian hari sejak tanggal pengembalian. Isi 0 jika tanpa penangguhan.'],
         [Pengaturan::ESTIMASI_PENINJAUAN_HARI, 'Estimasi peninjauan ajuan', 'hari kerja', 1, 30, 'Ditampilkan di form ajuan sebagai perkiraan lama verifikasi.'],
-        [Pengaturan::BATAS_AMBIL_HARI, 'Batas waktu pengambilan', 'hari', 1, 14, 'Ajuan disetujui yang tidak diambil setelah tanggal pinjam + nilai ini menjadi kedaluwarsa.'],
     ];
 @endphp
 

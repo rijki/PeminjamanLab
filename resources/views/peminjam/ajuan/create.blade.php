@@ -75,7 +75,17 @@
                     </div>
                     <div class="col-span-full">
                         <x-input-label for="unit" value="Program Studi / Unit" />
-                        <x-text-input id="unit" name="unit" class="mt-1 block w-full" :value="old('unit')" maxlength="100" placeholder="Mis. Teknologi Industri Benih" />
+                        <select id="unit" name="unit" class="mt-1 block w-full rounded-2xl border-marian-200 text-marian-950 shadow-sm focus:border-marian-500 focus:ring-marian-500">
+                            <option value="">Pilih Program Studi / Unit</option>
+                            <option value="Teknologi Industri Benih" @selected(old('unit') === 'Teknologi Industri Benih')>Teknologi Industri Benih</option>
+                            <option value="Manajemen Agribisnis" @selected(old('unit') === 'Manajemen Agribisnis')>Manajemen Agribisnis</option>
+                            <option value="Analisis Kimia" @selected(old('unit') === 'Analisis Kimia')>Analisis Kimia</option>
+                            <option value="Teknologi Produksi dan Pengembangan Masyarakat Pertanian" @selected(old('unit') === 'Teknologi Produksi dan Pengembangan Masyarakat Pertanian')>Teknologi Produksi dan Pengembangan Masyarakat Pertanian</option>
+                            <option value="Teknologi dan Manajemen Perikanan Budidaya" @selected(old('unit') === 'Teknologi dan Manajemen Perikanan Budidaya')>Teknologi dan Manajemen Perikanan Budidaya</option>
+                            <option value="Teknologi Industri Pertanian" @selected(old('unit') === 'Teknologi Industri Pertanian')>Teknologi Industri Pertanian</option>
+                            <option value="Paravetiner" @selected(old('unit') === 'Paravetiner')>Paravetiner</option>
+                            <option value="Lainnya" @selected(old('unit') === 'Lainnya')>Lainnya</option>
+                        </select>
                         <x-input-error :messages="$errors->get('unit')" class="mt-2" />
                     </div>
                 </div>
@@ -184,7 +194,7 @@
             {{-- 6. Upload surat peminjaman (wajib) --}}
             <fieldset class="border-t border-marian-100 pt-6" x-data="{ namaFile: '' }">
                 <legend class="flex items-center gap-3 text-base font-extrabold text-marian-900">
-                    <span class="flex h-8 w-8 items-center justify-center rounded-full bg-marian-800 text-sm text-white">6</span> Surat Peminjaman *
+                    <span class="flex h-8 w-8 items-center justify-center rounded-full bg-marian-800 text-sm text-white">6</span> Surat Peminjaman
                 </legend>
                 <label for="surat_peminjaman"
                        class="mt-4 flex cursor-pointer items-center gap-4 rounded-3xl border-2 border-dashed border-marian-200 bg-marian-50/60 p-5 transition hover:border-marian-400 hover:bg-marian-50"
