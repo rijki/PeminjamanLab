@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Informasi Peminjaman Alat Lab - Presentasi</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        marian: {
+                            50: '#EEF1FB',
+                            100: '#DDE3F6',
+                            200: '#BCC7EE',
+                            300: '#93A5E2',
+                            400: '#6A82D4',
+                            500: '#4863C4',
+                            600: '#3450B0',
+                            700: '#2C459F',
+                            800: '#263C92',
+                            900: '#1E2F72',
+                            950: '#131E4A',
+                        },
+                        magenta: '#E01184',
+                        gold: '#FED80B',
+                        krem: '#F5F0E6',
+                    },
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        serif: ['Georgia', 'serif'],
+                    },
+                    boxShadow: {
+                        lembut: '0 10px 30px -12px rgba(38, 60, 146, 0.25)',
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        .slide { display: none; }
+        .slide.active { display: flex; }
+        /* Style ala referensi teman: Dua warna latar (biru tua & krem hangat) */
+        .slide-bg-blue { background-color: #263C92; color: #ffffff; }
+        .slide-bg-split { background: linear-gradient(90deg, #263C92 45%, #F7F3EC 45%); color: #1e293b; }
+        .slide-bg-cream { background-color: #F7F3EC; color: #1e293b; }
+    </style>
+</head>
+<body class="h-full bg-slate-950 font-sans antialiased flex flex-col justify-between overflow-hidden selection:bg-marian-600 selection:text-white">
+
+    <!-- Top Navigation Bar / Header -->
+    <header class="flex items-center justify-between border-b border-slate-800 bg-slate-900/90 px-6 py-2.5 backdrop-blur z-20">
+        <div class="flex items-center gap-3">
+            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-marian-800 text-white font-bold text-xs shadow">
+                SV
+            </span>
+            <div>
+                <h1 class="text-xs font-extrabold text-white tracking-tight">Peminjaman Alat Lab Kultur Jaringan • SV IPB</h1>
+            </div>
+        </div>
+        <div class="flex items-center gap-4 text-xs font-semibold">
+            <span id="slide-indicator" class="rounded-full bg-slate-800 px-3 py-1 text-slate-300 border border-slate-700">Slide 1 dari 9</span>
+            <div class="flex gap-1">
+                <button onclick="prevSlide()" class="rounded-lg bg-slate-800 p-1.5 hover:bg-marian-800 text-slate-200 transition" title="Sebelumnya (Panah Kiri)">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                </button>
+                <button onclick="nextSlide()" class="rounded-lg bg-slate-800 p-1.5 hover:bg-marian-800 text-slate-200 transition" title="Selanjutnya (Panah Kanan / Spasi)">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Slide Container -->
+    <main class="relative flex-1 flex items-center justify-center overflow-hidden">
+        <div class="w-full h-full flex flex-col justify-center">
+
+            <!-- SLIDE 1: Judul (Full Blue) -->
+            <div class="slide active slide-bg-blue flex-col justify-center items-center text-center p-12 h-full relative">
+                <div class="absolute top-6 left-6 text-xs text-marian-300 font-semibold tracking-widest uppercase">&lt; KEMBALI KE HALAMAN NAVIGASI</div>
+                <div class="max-w-4xl mx-auto">
+                    <span class="inline-block rounded-full bg-marian-800 border border-marian-600 px-4 py-1 text-xs font-bold text-gold mb-6 shadow">
+                        Sistem Informasi Berbasis Web • QR Code & Laravel 10
+                    </span>
+                    <h2 class="text-4xl sm:text-6xl font-black text-white tracking-tight mb-6 leading-tight font-serif">
+                        Sistem Informasi Peminjaman Alat Laboratorium
+                    </h2>
+                    <p class="text-lg sm:text-xl font-medium text-marian-100 mb-8">
+                        Laboratorium Kultur Jaringan Sekolah Vokasi IPB University
+                    </p>
+                    <div class="flex flex-wrap justify-center gap-3 text-xs font-semibold text-marian-200">
+                        <span class="rounded-lg bg-marian-900/80 px-4 py-2 border border-marian-700">Otomatisasi Pengajuan</span>
+                        <span class="rounded-lg bg-marian-900/80 px-4 py-2 border border-marian-700">QR Code Unit</span>
+                        <span class="rounded-lg bg-marian-900/80 px-4 py-2 border border-marian-700">Scan Kamera & USB</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SLIDE 2: Navigasi (Split Blue-Cream ala Referensi) -->
+            <div class="slide slide-bg-split flex-col justify-center p-12 h-full relative">
+                <div class="absolute top-6 left-6 text-xs text-white font-semibold tracking-widest uppercase cursor-pointer hover:underline" onclick="goToSlide(0)">&lt; KEMBALI KE HALAMAN NAVIGASI</div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center max-w-6xl mx-auto w-full">
+                    <div class="text-white pr-6">
+                        <h2 class="text-4xl sm:text-5xl font-black tracking-tight mb-4 font-serif">NAVIGASI &<br>DAFTAR ISI</h2>
+                        <p class="text-sm text-marian-100">Peta materi presentasi sistem informasi peminjaman alat laboratorium.</p>
+                    </div>
+                    <div class="bg-white p-8 rounded-3xl shadow-xl border border-slate-200 text-slate-800">
+                        <ul class="space-y-3 text-sm font-bold">
+                            <li onclick="goToSlide(2)" class="cursor-pointer hover:text-marian-700 flex items-center justify-between border-b border-slate-100 pb-2"><span>1. Latar Belakang & Masalah</span> <span class="text-xs text-marian-600">Slide 3-4</span></li>
+                            <li onclick="goToSlide(4)" class="cursor-pointer hover:text-marian-700 flex items-center justify-between border-b border-slate-100 pb-2"><span>2. Solusi & Modul Utama</span> <span class="text-xs text-marian-600">Slide 5-6</span></li>
+                            <li onclick="goToSlide(6)" class="cursor-pointer hover:text-marian-700 flex items-center justify-between border-b border-slate-100 pb-2"><span>3. Keunggulan & Target Pengguna</span> <span class="text-xs text-marian-600">Slide 7-8</span></li>
+                            <li onclick="goToSlide(8)" class="cursor-pointer hover:text-marian-700 flex items-center justify-between"><span>4. Arsitektur & Tools</span> <span class="text-xs text-marian-600">Slide 9</span></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SLIDE 3: Latar Belakang (Cream Background) -->
+            <div class="slide slide-bg-cream flex-col justify-center p-12 h-full relative">
+                <div class="absolute top-6 left-6 text-xs text-marian-800 font-semibold tracking-widest uppercase cursor-pointer hover:underline" onclick="goToSlide(1)">&lt; KEMBALI KE HALAMAN NAVIGASI</div>
+                <div class="max-w-5xl mx-auto w-full">
+                    <h2 class="text-3xl sm:text-5xl font-black text-marian-900 mb-8 font-serif text-center">Latar Belakang</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div class="bg-white p-6 rounded-3xl shadow-md border border-slate-200">
+                            <span class="text-xs font-bold text-marian-700 bg-marian-50 px-3 py-1 rounded-full">Kultur Jaringan SV IPB</span>
+                            <h3 class="text-lg font-bold text-slate-900 mt-3 mb-2">Pengelolaan Alat Lab</h3>
+                            <p class="text-sm text-slate-600 leading-relaxed">
+                                Laboratorium Kultur Jaringan mengelola berbagai alat spesifik berstandar tinggi (Mikroskop, pH Meter, Hotplate Stirrer, Laminar Air Flow, Gelas Kultur) yang digunakan rutin untuk praktikum dan riset.
+                            </p>
+                        </div>
+                        <div class="bg-white p-6 rounded-3xl shadow-md border border-slate-200">
+                            <span class="text-xs font-bold text-magenta bg-pink-50 px-3 py-1 rounded-full">Kondisi Lapangan</span>
+                            <p class="text-sm text-slate-600 leading-relaxed mt-4">
+                                Pencatatan peminjaman manual (buku/kertas) menyulitkan pelacakan unit, pengecekan ketersediaan jadwal, pengawasan keterlambatan pengembalian, serta rekapitulasi laporan berkala.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SLIDE 4: Masalah yang Dihadapi (Cream Background) -->
+            <div class="slide slide-bg-cream flex-col justify-center p-12 h-full relative">
+                <div class="absolute top-6 left-6 text-xs text-marian-800 font-semibold tracking-widest uppercase cursor-pointer hover:underline" onclick="goToSlide(1)">&lt; KEMBALI KE HALAMAN NAVIGASI</div>
+                <div class="max-w-5xl mx-auto w-full">
+                    <h2 class="text-3xl sm:text-5xl font-black text-marian-900 mb-8 font-serif text-center">Masalah yang Dihadapi</h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                        <div class="bg-white p-6 rounded-3xl shadow-md border border-slate-200">
+                            <span class="text-xs font-bold text-magenta">01</span>
+                            <h3 class="text-base font-bold text-slate-900 mt-2 mb-1">Pelacakan Unit Lemah</h3>
+                            <p class="text-xs text-slate-600">Sulit mengetahui unit mana yang sedang dipinjam, tersedia, rusak, atau dalam perbaikan.</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-3xl shadow-md border border-slate-200">
+                            <span class="text-xs font-bold text-magenta">02</span>
+                            <h3 class="text-base font-bold text-slate-900 mt-2 mb-1">Bentrok Jadwal</h3>
+                            <p class="text-xs text-slate-600">Cek stok manual sering memicu tabrakan tanggal pinjam antar mahasiswa/peneliti.</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-3xl shadow-md border border-slate-200">
+                            <span class="text-xs font-bold text-magenta">03</span>
+                            <h3 class="text-base font-bold text-slate-900 mt-2 mb-1">Administrasi Lambat</h3>
+                            <p class="text-xs text-slate-600">Peminjam harus datang fisik untuk menyerahkan surat dan konfirmasi ketersediaan.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SLIDE 5: Solusi (Split Blue-Cream ala Contoh Image 1) -->
+            <div class="slide slide-bg-split flex-col justify-center p-12 h-full relative">
+                <div class="absolute top-6 left-6 text-xs text-white font-semibold tracking-widest uppercase cursor-pointer hover:underline" onclick="goToSlide(1)">&lt; KEMBALI KE HALAMAN NAVIGASI</div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center max-w-6xl mx-auto w-full">
+                    <div class="text-white text-center md:text-left">
+                        <h2 class="text-4xl sm:text-6xl font-black tracking-tight font-serif mb-4">SOLUSI</h2>
+                        <p class="text-sm text-marian-100 max-w-sm">Web peminjaman alat terpadu dengan QR Code dan pengecekan stok berbasis rentang tanggal otomatis.</p>
+                    </div>
+                    <div class="bg-white p-8 rounded-3xl shadow-xl border border-slate-200 text-slate-800">
+                        <h3 class="text-lg font-bold text-marian-900 mb-4">Pilar Penyelesaian:</h3>
+                        <ul class="space-y-3 text-xs sm:text-sm text-slate-700">
+                            <li class="flex items-center gap-2">✓ Katalog & ajuan online tanpa login (NIM + Email)</li>
+                            <li class="flex items-center gap-2">✓ Cek bentrok tanggal via <code class="text-marian-700 font-mono">KetersediaanService</code></li>
+                            <li class="flex items-center gap-2">✓ Scan QR unit (kamera & scanner USB) saat serah-terima</li>
+                            <li class="flex items-center gap-2">✓ Otomatisasi pengingat email & sanksi penangguhan</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SLIDE 6: Modul Utama (Split Blue-Cream persis Image 1) -->
+            <div class="slide slide-bg-split flex-col justify-center p-12 h-full relative">
+                <div class="absolute top-6 left-6 text-xs text-white font-semibold tracking-widest uppercase cursor-pointer hover:underline" onclick="goToSlide(1)">&lt; KEMBALI KE HALAMAN NAVIGASI</div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center max-w-6xl mx-auto w-full">
+                    <div class="text-white text-center md:text-left">
+                        <h2 class="text-4xl sm:text-5xl font-black tracking-tight font-serif mb-4">MODUL UTAMA</h2>
+                        <p class="text-sm text-marian-100">Fitur terstruktur sesuai alur kerja laboratorium.</p>
+                    </div>
+                    <div class="bg-white p-8 rounded-3xl shadow-xl border border-slate-200 text-slate-800">
+                        <ol class="space-y-2.5 text-xs sm:text-sm font-bold text-slate-800">
+                            <li class="border-b border-slate-100 pb-2">1. Modul Katalog & Pengajuan Peminjaman</li>
+                            <li class="border-b border-slate-100 pb-2">2. Modul Master Inventaris & Cetak QR Label</li>
+                            <li class="border-b border-slate-100 pb-2">3. Modul Transaksi & Verifikasi Admin (Surat & PDF)</li>
+                            <li class="border-b border-slate-100 pb-2">4. Modul Scan Barcode (Kamera & USB)</li>
+                            <li class="border-b border-slate-100 pb-2">5. Modul Laporan (PDF & Excel, 5 Jenis)</li>
+                            <li>6. Modul Pengaturan, Aturan & Akun Admin</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SLIDE 7: Keunggulan (Split Blue-Cream persis Image 3) -->
+            <div class="slide slide-bg-split flex-col justify-center p-12 h-full relative">
+                <div class="absolute top-6 left-6 text-xs text-white font-semibold tracking-widest uppercase cursor-pointer hover:underline" onclick="goToSlide(1)">&lt; KEMBALI KE HALAMAN NAVIGASI</div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center max-w-6xl mx-auto w-full">
+                    <div class="text-white text-center md:text-left">
+                        <h2 class="text-4xl sm:text-5xl font-black tracking-tight font-serif mb-4">Keunggulan Utama</h2>
+                        <p class="text-sm text-marian-100">Kelebihan sistem dibanding pencatatan konvensional.</p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="bg-white p-5 rounded-2xl shadow border border-slate-200 text-slate-800">
+                            <h3 class="text-xs font-bold text-marian-800">Tanpa Login Peminjam</h3>
+                            <p class="text-[11px] text-slate-600 mt-1">Cukup isi identitas, lacak via kode + NIM atau signed URL email.</p>
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl shadow border border-slate-200 text-slate-800">
+                            <h3 class="text-xs font-bold text-marian-800">Akurasi Rentang Tanggal</h3>
+                            <p class="text-[11px] text-slate-600 mt-1">Cek bentrok stok otomatis saat ajuan & transaksi disetujui.</p>
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl shadow border border-slate-200 text-slate-800">
+                            <h3 class="text-xs font-bold text-marian-800">Hybrid Scan QR</h3>
+                            <p class="text-[11px] text-slate-600 mt-1">Mendukung kamera HP/laptop dan scanner barcode USB fisik.</p>
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl shadow border border-slate-200 text-slate-800">
+                            <h3 class="text-xs font-bold text-marian-800">Keamanan & Testing</h3>
+                            <p class="text-[11px] text-slate-600 mt-1">ULID primary key, enkripsi surat privat, dan PHPUnit Test.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SLIDE 8: Target Pengguna & Hak Akses (Cream Background ala Image 2) -->
+            <div class="slide slide-bg-cream flex-col justify-center p-12 h-full relative">
+                <div class="absolute top-6 left-6 text-xs text-marian-800 font-semibold tracking-widest uppercase cursor-pointer hover:underline" onclick="goToSlide(1)">&lt; KEMBALI KE HALAMAN NAVIGASI</div>
+                <div class="max-w-5xl mx-auto w-full">
+                    <h2 class="text-3xl sm:text-5xl font-black text-marian-900 mb-8 font-serif text-center">Target Pengguna & Hak Akses</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div class="bg-white p-6 rounded-3xl shadow-md border border-slate-200">
+                            <span class="text-xs font-bold text-marian-800 bg-marian-50 px-3 py-1 rounded-full">Peminjam (Tanpa Login)</span>
+                            <ul class="space-y-2 text-xs sm:text-sm text-slate-700 mt-4">
+                                <li>• Lihat katalog & cek ketersediaan alat per tanggal</li>
+                                <li>• Unduh template surat & ajukan peminjaman online</li>
+                                <li>• Cek status peminjaman & batalkan sebelum diambil</li>
+                            </ul>
+                        </div>
+                        <div class="bg-white p-6 rounded-3xl shadow-md border border-slate-200">
+                            <span class="text-xs font-bold text-magenta bg-pink-50 px-3 py-1 rounded-full">Admin (Login Wajib)</span>
+                            <ul class="space-y-2 text-xs sm:text-sm text-slate-700 mt-4">
+                                <li>• Kelola master barang, unit, kategori, lokasi, QR label</li>
+                                <li>• Verifikasi ajuan, cetak bukti PDF, scan serah-terima</li>
+                                <li>• Kelola pengembalian, laporan PDF/Excel & pengaturan</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SLIDE 9: Arsitektur & Teknologi (Split Blue-Cream persis Image 4) -->
+            <div class="slide slide-bg-split flex-col justify-center p-12 h-full relative">
+                <div class="absolute top-6 left-6 text-xs text-white font-semibold tracking-widest uppercase cursor-pointer hover:underline" onclick="goToSlide(1)">&lt; KEMBALI KE HALAMAN NAVIGASI</div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center max-w-6xl mx-auto w-full">
+                    <div class="text-white text-center md:text-left">
+                        <h2 class="text-4xl sm:text-5xl font-black tracking-tight font-serif mb-4">Arsitektur & Teknologi</h2>
+                        <p class="text-sm text-marian-100">Stack teknologi modern dan teruji untuk performa optimal.</p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4 text-slate-800">
+                        <div class="bg-white p-4 rounded-2xl shadow border border-slate-200">
+                            <span class="text-[10px] font-bold text-marian-800 uppercase">Framework</span>
+                            <h3 class="text-xs font-bold text-slate-900 mt-1">Laravel 10 + PHP 8.1+</h3>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl shadow border border-slate-200">
+                            <span class="text-[10px] font-bold text-marian-800 uppercase">Database</span>
+                            <h3 class="text-xs font-bold text-slate-900 mt-1">MySQL + ULID</h3>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl shadow border border-slate-200">
+                            <span class="text-[10px] font-bold text-marian-800 uppercase">Frontend</span>
+                            <h3 class="text-xs font-bold text-slate-900 mt-1">Tailwind CSS + Alpine.js</h3>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl shadow border border-slate-200">
+                            <span class="text-[10px] font-bold text-marian-800 uppercase">QR & PDF</span>
+                            <h3 class="text-xs font-bold text-slate-900 mt-1">Simple QrCode & DomPDF</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Footer Controls -->
+    <footer class="flex items-center justify-between border-t border-slate-800 bg-slate-900 px-6 py-2.5 text-xs text-slate-400 z-20">
+        <div>Gunakan tombol panah keyboard (<kbd class="rounded bg-slate-800 px-1.5 py-0.5 text-slate-200">←</kbd> <kbd class="rounded bg-slate-800 px-1.5 py-0.5 text-slate-200">→</kbd>) atau klik navigasi.</div>
+        <div>Sistem Peminjaman Alat Lab • SV IPB University</div>
+    </footer>
+
+    <!-- Slide Script -->
+    <script>
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        const indicator = document.getElementById('slide-indicator');
+
+        function updateSlide() {
+            slides.forEach((slide, index) => {
+                if (index === currentSlide) {
+                    slide.classList.add('active');
+                } else {
+                    slide.classList.remove('active');
+                }
+            });
+            indicator.textContent = `Slide ${currentSlide + 1} dari ${slides.length}`;
+        }
+
+        function nextSlide() {
+            if (currentSlide < slides.length - 1) {
+                currentSlide++;
+                updateSlide();
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlide > 0) {
+                currentSlide--;
+                updateSlide();
+            }
+        }
+
+        function goToSlide(index) {
+            if (index >= 0 && index < slides.length) {
+                currentSlide = index;
+                updateSlide();
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+                e.preventDefault();
+                nextSlide();
+            } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+                e.preventDefault();
+                prevSlide();
+            }
+        });
+    </script>
+</body>
+</html>
