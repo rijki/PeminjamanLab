@@ -75,7 +75,35 @@
                     </div>
                     <div class="col-span-full">
                         <x-input-label for="unit" value="Program Studi / Unit" />
-                        <x-text-input id="unit" name="unit" class="mt-1 block w-full" :value="old('unit')" maxlength="100" placeholder="Mis. Teknologi Industri Benih" />
+                        <x-select id="unit" name="unit" class="mt-1 block w-full">
+                            <option value="">— Pilih Program Studi —</option>
+                            <optgroup label="Pertanian, Perkebunan, Peternakan, Perikanan">
+                                <option value="Teknologi Produksi Tanaman Hortikultura" @selected(old('unit') == 'Teknologi Produksi Tanaman Hortikultura')>Teknologi Produksi Tanaman Hortikultura</option>
+                                <option value="Teknologi Produksi Tanaman Pangan" @selected(old('unit') == 'Teknologi Produksi Tanaman Pangan')>Teknologi Produksi Tanaman Pangan</option>
+                                <option value="Teknologi Industri Benih" @selected(old('unit') == 'Teknologi Industri Benih')>Teknologi Industri Benih</option>
+                                <option value="Teknologi Produksi Ternak" @selected(old('unit') == 'Teknologi Produksi Ternak')>Teknologi Produksi Ternak</option>
+                                <option value="Paramedik Veteriner" @selected(old('unit') == 'Paramedik Veteriner')>Paramedik Veteriner</option>
+                                <option value="Teknologi Produksi dan Manajemen Perikanan Budidaya" @selected(old('unit') == 'Teknologi Produksi dan Manajemen Perikanan Budidaya')>Teknologi Produksi dan Manajemen Perikanan Budidaya</option>
+                            </optgroup>
+                            <optgroup label="Pangan, Kimia, Lingkungan">
+                                <option value="Teknologi Pangan" @selected(old('unit') == 'Teknologi Pangan')>Teknologi Pangan</option>
+                                <option value="Supervisor Jaminan Mutu Pangan" @selected(old('unit') == 'Supervisor Jaminan Mutu Pangan')>Supervisor Jaminan Mutu Pangan</option>
+                                <option value="Analisis Kimia" @selected(old('unit') == 'Analisis Kimia')>Analisis Kimia</option>
+                                <option value="Teknologi dan Manajemen Lingkungan" @selected(old('unit') == 'Teknologi dan Manajemen Lingkungan')>Teknologi dan Manajemen Lingkungan</option>
+                            </optgroup>
+                            <optgroup label="Teknologi & Informasi">
+                                <option value="Teknik Komputer" @selected(old('unit') == 'Teknik Komputer')>Teknik Komputer</option>
+                                <option value="Manajemen Informatika" @selected(old('unit') == 'Manajemen Informatika')>Manajemen Informatika</option>
+                            </optgroup>
+                            <optgroup label="Bisnis, Manajemen, Komunikasi, Pariwisata">
+                                <option value="Manajemen Agribisnis" @selected(old('unit') == 'Manajemen Agribisnis')>Manajemen Agribisnis</option>
+                                <option value="Akuntansi" @selected(old('unit') == 'Akuntansi')>Akuntansi</option>
+                                <option value="Komunikasi" @selected(old('unit') == 'Komunikasi')>Komunikasi</option>
+                                <option value="Ekowisata" @selected(old('unit') == 'Ekowisata')>Ekowisata</option>
+                                <option value="Manajemen Industri Jasa Makanan dan Gizi" @selected(old('unit') == 'Manajemen Industri Jasa Makanan dan Gizi')>Manajemen Industri Jasa Makanan dan Gizi</option>
+                            </optgroup>
+                            <option value="Lainnya" @selected(old('unit') == 'Lainnya')>Lainnya</option>
+                        </x-select>
                         <x-input-error :messages="$errors->get('unit')" class="mt-2" />
                     </div>
                 </div>
@@ -115,7 +143,7 @@
                 <legend class="flex items-center gap-3 text-base font-extrabold text-marian-900">
                     <span class="flex h-8 w-8 items-center justify-center rounded-full bg-marian-800 text-sm text-white">3</span> Alat yang Dipinjam
                 </legend>
-                <p class="mt-2 text-xs text-marian-500">Maksimal {{ $maksUnit }} unit per ajuan. Sisa unit dihitung untuk rentang tanggal di atas.</p>
+                <p class="mt-2 text-xs text-marian-500">Sisa unit dihitung untuk rentang tanggal di atas.</p>
 
                 <div class="mt-3 space-y-3">
                     <template x-for="(baris, i) in items" :key="i">
@@ -159,7 +187,7 @@
             {{-- 4. Tujuan --}}
             <fieldset class="border-t border-marian-100 pt-6">
                 <legend class="flex items-center gap-3 text-base font-extrabold text-marian-900">
-                    <span class="flex h-8 w-8 items-center justify-center rounded-full bg-marian-800 text-sm text-white">4</span> Tujuan Peminjaman
+                    <span class="flex h-8 w-8 items-center justify-center rounded-full bg-marian-800 text-sm text-white">4</span> Tujuan Peminjaman *
                 </legend>
                 <textarea id="tujuan" name="tujuan" rows="3" minlength="5" maxlength="500" required aria-label="Tujuan peminjaman"
                           class="mt-4 block w-full rounded-2xl border-marian-200 text-marian-950 shadow-sm placeholder:text-marian-300 focus:border-marian-500 focus:ring-marian-500"
@@ -184,8 +212,9 @@
             {{-- 6. Upload surat peminjaman (wajib) --}}
             <fieldset class="border-t border-marian-100 pt-6" x-data="{ namaFile: '' }">
                 <legend class="flex items-center gap-3 text-base font-extrabold text-marian-900">
-                    <span class="flex h-8 w-8 items-center justify-center rounded-full bg-marian-800 text-sm text-white">6</span> Surat Peminjaman *
+                    <span class="flex h-8 w-8 items-center justify-center rounded-full bg-marian-800 text-sm text-white">6</span> Surat Peminjaman
                 </legend>
+                <p class="mt-2 text-sm text-marian-600">Ajukan surat untuk peminjaman yang berdurasi lebih dari 3 hari atau memerlukan persetujuan formal dari unit Anda.</p>
                 <label for="surat_peminjaman"
                        class="mt-4 flex cursor-pointer items-center gap-4 rounded-3xl border-2 border-dashed border-marian-200 bg-marian-50/60 p-5 transition hover:border-marian-400 hover:bg-marian-50"
                        :class="namaFile && '!border-marian-500 !bg-marian-50'">
@@ -197,7 +226,7 @@
                         <span class="block text-sm text-marian-600" x-text="namaFile ? 'Klik untuk mengganti file' : 'PDF, DOC, atau DOCX · maksimal 4 MB'">PDF, DOC, atau DOCX · maksimal 4 MB</span>
                     </span>
                 </label>
-                <input id="surat_peminjaman" type="file" name="surat_peminjaman" accept=".pdf,.doc,.docx" required class="sr-only"
+                <input id="surat_peminjaman" type="file" name="surat_peminjaman" accept=".pdf,.doc,.docx" class="sr-only"
                        @change="namaFile = $event.target.files[0]?.name || ''">
                 <x-input-error :messages="$errors->get('surat_peminjaman')" class="mt-2" />
                 <p class="mt-2 text-xs text-marian-500">Belum punya surat? <a href="{{ route('peminjam.ajuan.template') }}" class="font-semibold text-marian-800 underline">Unduh template surat</a>, isi, tanda tangani, lalu unggah di sini.</p>
