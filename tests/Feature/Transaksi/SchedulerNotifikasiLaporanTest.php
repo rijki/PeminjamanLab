@@ -206,7 +206,7 @@ class SchedulerNotifikasiLaporanTest extends TestCase
 
         // Halaman publik peminjam (tanpa login)
         auth()->logout();
-        $this->get('/')->assertOk()->assertSee('Mikroskop Stereo')->assertSee('Katalog Alat')->assertSee('Alat Ukur &amp; Analisis', false);
+        $this->get('/')->assertOk()->assertSee('Beaker Glass 50ml')->assertSee('Katalog Alat')->assertSee('Glass', false);
         $this->get('/katalog/'.Barang::value('id'))->assertOk();
         $this->get('/ajuan')->assertOk();
         foreach ($andi->peminjaman as $p) {

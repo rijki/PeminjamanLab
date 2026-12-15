@@ -32,18 +32,18 @@ class PeminjamanSeeder extends Seeder
 
         // 1. Menunggu verifikasi
         $this->buat($andi, 'Pengamatan kalus anggrek untuk tugas akhir', $hariIni->copy()->addDays(2), $hariIni->copy()->addDays(4),
-            StatusPeminjaman::Menunggu, ['Mikroskop Stereo' => 1, 'Set Erlenmeyer' => 1]);
+            StatusPeminjaman::Menunggu, ['Laminar Air Flow' => 1, 'Erlenmeyer 250ml' => 1]);
 
         // 2. Disetujui, belum diambil
         $this->buat($budi, 'Pembuatan media MS praktikum Kultur Jaringan Tanaman', $hariIni, $hariIni->copy()->addDays(2),
-            StatusPeminjaman::Disetujui, ['Timbangan Analitik' => 1, 'Bunsen Burner' => 1], [
+            StatusPeminjaman::Disetujui, ['Timbangan' => 1, 'Kompor Listrik' => 1], [
                 'diverifikasi_oleh' => $admin->id,
                 'diverifikasi_pada' => now()->subHours(3),
             ]);
 
         // 3. Ditolak (alasan wajib)
         $this->buat($citra, 'Keperluan pribadi di luar laboratorium', $hariIni->copy()->addDay(), $hariIni->copy()->addDays(10),
-            StatusPeminjaman::Ditolak, ['Hot Plate Stirrer' => 2], [
+            StatusPeminjaman::Ditolak, ['Kompor Listrik' => 2], [
                 'alasan_penolakan' => 'Lama pinjam melebihi batas maksimal 7 hari dan alat tidak boleh dibawa ke luar laboratorium.',
                 'diverifikasi_oleh' => $admin->id,
                 'diverifikasi_pada' => now()->subDay(),
@@ -51,42 +51,42 @@ class PeminjamanSeeder extends Seeder
 
         // 4. Sedang dipinjam, belum jatuh tempo
         $p = $this->buat($dewi, 'Sterilisasi alat untuk praktikum subkultur pisang', $hariIni->copy()->subDay(), $hariIni->copy()->addDays(2),
-            StatusPeminjaman::Dipinjam, ['Set Cawan Petri' => 2], [
+            StatusPeminjaman::Dipinjam, ['Erlenmeyer 500ml' => 1, 'Gelas Ukur 100ml' => 1], [
                 'diverifikasi_oleh' => $admin->id,
                 'diverifikasi_pada' => $hariIni->copy()->subDays(2)->setTime(10, 0),
                 'diserahkan_pada' => $hariIni->copy()->subDay()->setTime(8, 30),
             ]);
-        $this->serahkan($p, ['CTP-001', 'CTP-002']);
+        $this->serahkan($p, ['ERL5H-001', 'GLK1H-001']);
 
         // 5. Sedang dipinjam dan TERLAMBAT (rencana kembali sudah lewat)
         $p = $this->buat($eko, 'Pengukuran pH media penelitian kentang', $hariIni->copy()->subDays(6), $hariIni->copy()->subDays(2),
-            StatusPeminjaman::Dipinjam, ['pH Meter Digital' => 1], [
+            StatusPeminjaman::Dipinjam, ['Timbangan' => 1], [
                 'diverifikasi_oleh' => $admin->id,
                 'diverifikasi_pada' => $hariIni->copy()->subDays(7)->setTime(9, 0),
                 'diserahkan_pada' => $hariIni->copy()->subDays(6)->setTime(9, 15),
             ]);
-        $this->serahkan($p, ['PHM-001']);
+        $this->serahkan($p, ['TMB-001']);
 
         // 6. Selesai: satu unit kembali terlambat 2 hari (Andi jadi masa penangguhan), satu unit kembali rusak
         $mulai = $hariIni->copy()->subDays(6);
         $rencana = $hariIni->copy()->subDays(4);
         $p = $this->buat($andi, 'Inisiasi eksplan krisan untuk penelitian dosen', $mulai, $rencana,
-            StatusPeminjaman::Selesai, ['Mikroskop Stereo' => 1, 'Bead Sterilizer' => 1], [
+            StatusPeminjaman::Selesai, ['Laminar Air Flow' => 1, 'Vortex' => 1], [
                 'diverifikasi_oleh' => $admin->id,
                 'diverifikasi_pada' => $mulai->copy()->subDay()->setTime(13, 0),
                 'diserahkan_pada' => $mulai->copy()->setTime(8, 0),
             ]);
-        $this->serahkan($p, ['MKR-004', 'STR-003']);
-        $this->kembalikan($p, 'MKR-004', $rencana->copy()->addDays(2)->setTime(10, 0), KondisiUnit::Baik, 2);
-        $this->kembalikan($p, 'STR-003', $rencana->copy()->setTime(15, 0), KondisiUnit::Rusak, 0, 'Elemen pemanas tidak panas saat dicoba.');
+        $this->serahkan($p, ['LAF-004', 'VRX-001']);
+        $this->kembalikan($p, 'LAF-004', $rencana->copy()->addDays(2)->setTime(10, 0), KondisiUnit::Baik, 2);
+        $this->kembalikan($p, 'VRX-001', $rencana->copy()->setTime(15, 0), KondisiUnit::Rusak, 0, 'Motor tidak berfungsi saat dicoba.');
 
         // 7. Dibatalkan peminjam sebelum diambil
         $this->buat($budi, 'Persiapan praktikum aklimatisasi', $hariIni->copy()->addDays(3), $hariIni->copy()->addDays(3),
-            StatusPeminjaman::Dibatalkan, ['Hot Plate Stirrer' => 1]);
+            StatusPeminjaman::Dibatalkan, ['Kompor Listrik' => 1]);
 
         // 8. Kedaluwarsa: disetujui tetapi tidak diambil
         $this->buat($citra, 'Penimbangan zat pengatur tumbuh', $hariIni->copy()->subDays(5), $hariIni->copy()->subDays(3),
-            StatusPeminjaman::Kedaluwarsa, ['Timbangan Analitik' => 1], [
+            StatusPeminjaman::Kedaluwarsa, ['Timbangan' => 1], [
                 'diverifikasi_oleh' => $admin->id,
                 'diverifikasi_pada' => $hariIni->copy()->subDays(6)->setTime(11, 0),
             ]);
