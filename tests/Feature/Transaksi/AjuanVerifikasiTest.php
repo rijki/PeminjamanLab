@@ -37,6 +37,7 @@ class AjuanVerifikasiTest extends TestCase
     {
         // Peminjam TIDAK login: identitas diisi di form publik
         return $this->post('/ajuan', array_merge([
+            'token_ajuan' => (string) \Illuminate\Support\Str::ulid(),
             'name' => $this->peminjam->name,
             'nomor_identitas' => $this->peminjam->nomor_identitas,
             'email' => $this->peminjam->email,

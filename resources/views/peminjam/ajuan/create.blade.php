@@ -49,9 +49,10 @@
          x-data="formAjuan(@js($barisAwal), @js(old('tanggal_pinjam', $tanggalAwal)), @js(old('tanggal_rencana_kembali', $tanggalKembaliAwal)), @js($namaBarang), @js($barang->where('hanya_di_lab', true)->pluck('id')->values()), @js(old('kategori_pemakaian', \App\Enums\KategoriPemakaian::Laboratorium->value)), {{ $suratWajibHari }})"
          x-init="cekStok()">
 
-        <form method="POST" action="{{ route('peminjam.ajuan.store') }}" enctype="multipart/form-data" class="space-y-6 rounded-5xl bg-white p-5 shadow-lembut ring-1 ring-marian-100 sm:p-8">
+        <form method="POST" action="{{ route('peminjam.ajuan.store') }}" enctype="multipart/form-data" 
+              x-data="{ mengirim: false }" @submit="mengirim = true" class="space-y-6 rounded-5xl bg-white p-5 shadow-lembut ring-1 ring-marian-100 sm:p-8">
             @csrf
-
+            <input type="hidden" name="token_ajuan" value="{{ $tokenAjuan }}">
             {{-- 1. Identitas (tanpa login). NIM dipakai untuk mencocokkan riwayat peminjaman. --}}
             <fieldset>
                 <legend class="flex items-center gap-3 text-base font-extrabold text-marian-900">
@@ -273,9 +274,10 @@
             </fieldset>
 
             <div class="flex flex-wrap items-center gap-3 border-t border-marian-100 pt-6">
-                <x-primary-button class="px-7 py-3">
-                    Kirim Ajuan
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                <x-primary-button class="px-7 py-3" x-bind:disabled="mengirim">
+                    <span x-show="!mengirim">Kirim Ajuan</span>
+                    <span x-show="mengirim" x-cloak>Mengirim...</span>
+                    <svg x-show="!mengirim" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
                 </x-primary-button>
                 <a href="{{ route('peminjam.katalog.index') }}" class="text-sm font-semibold text-marian-600 hover:text-marian-900">Batal</a>
             </div>
