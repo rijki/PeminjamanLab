@@ -16,7 +16,7 @@
             <div>
                 <div class="font-mono text-sm text-marian-200">{{ $p->kode_peminjaman }}</div>
                 <h1 class="mt-1 font-extrabold [font-size:clamp(1.4rem,3vw,2.2rem)]">Status Ajuan: <span class="capitalize">{{ $p->status->label() }}</span></h1>
-                <p class="mt-1 text-sm text-marian-100">{{ $p->peminjam->name }} · {{ $p->tanggal_pinjam->translatedFormat('d M Y') }} s/d {{ $p->tanggal_rencana_kembali->translatedFormat('d M Y') }}</p>
+                <p class="mt-1 text-sm text-marian-100">{{ $p->peminjam->name }} · {{ $p->waktuPinjam() }} s/d {{ $p->waktuRencanaKembali() }}</p>
             </div>
             <button type="button" onclick="window.print()" class="no-print rounded-full bg-white px-5 py-2.5 text-sm font-bold text-marian-900 hover:bg-marian-100">Cetak bukti</button>
         </div>
@@ -30,13 +30,12 @@
     @endif
 
     {{-- Satu panel: keterangan + rincian di kiri, QR pengambilan di kanan --}}
-    <div class="mt-6 grid overflow-hidden rounded-5xl bg-white shadow-lembut ring-1 ring-marian-100 lg:[grid-template-columns:minmax(0,1fr)_20rem]">
+    <div class="mt-6 grid grid-cols-1 overflow-hidden rounded-5xl bg-white shadow-lembut ring-1 ring-marian-100 lg:[grid-template-columns:minmax(0,1fr)_20rem]">
         <div class="p-6 sm:p-8">
             @if ($p->status === StatusPeminjaman::Disetujui)
                 <p class="border-l-4 border-marian-600 pl-4 text-sm text-marian-900">
-                    Ajuan <strong>disetujui</strong>. Ambil alat ke petugas mulai <strong>{{ $p->tanggal_pinjam->translatedFormat('d F Y') }}</strong>
-                    paling lambat <strong>{{ $batasAmbil->translatedFormat('d F Y') }}</strong>. Tunjukkan QR dan bawa kartu identitas asli.
-                    Lewat dari batas itu ajuan otomatis kedaluwarsa.
+                    Ajuan <strong>disetujui</strong>. Ambil alat ke petugas mulai <strong>{{ $p->waktuPinjam('d F Y') }}</strong>.
+                    Ajuan tidak otomatis kedaluwarsa. Tunjukkan QR dan bawa kartu identitas asli.
                 </p>
             @elseif ($p->status === StatusPeminjaman::Menunggu)
                 <p class="border-l-4 border-marian-300 pl-4 text-sm text-marian-800">

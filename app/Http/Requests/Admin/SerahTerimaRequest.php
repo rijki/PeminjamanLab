@@ -24,19 +24,37 @@ class SerahTerimaRequest extends FormRequest
             ->values()
             ->all();
 
-        $this->merge(['kode_unit' => $kode]);
+        $this->merge([
+            'kode_unit' => $kode,
+            'jumlah_barang' => $this->input('jumlah_barang', []),
+        ]);
     }
 
     public function rules(): array
     {
         return [
-            'kode_unit' => ['required', 'array', 'min:1'],
+            'kode_unit' => ['nullable', 'array'],
             'kode_unit.*' => ['string', 'max:30'],
+            'jumlah_barang' => ['nullable', 'array'],
+            'jumlah_barang.*' => ['required', 'integer', 'min:0'],
+        ];
+    }
+
+    public function after(): array
+    {
+        return [
+            function ($validator) {
+                $adaKode = $this->input('kode_unit', []) !== [];
+                $adaJumlah = collect($this->input('jumlah_barang', []))->contains(fn ($jumlah) => (int) $jumlah > 0);
+                if (! $adaKode && ! $adaJumlah) {
+                    $validator->errors()->add('kode_unit', 'Pilih unit QR atau isi jumlah barang yang diserahkan.');
+                }
+            },
         ];
     }
 
     public function messages(): array
     {
-        return ['kode_unit.required' => 'Pilih atau ketik minimal satu kode unit.'];
+        return ['jumlah_barang.*.integer' => 'Jumlah yang diserahkan harus berupa angka bulat.'];
     }
 }

@@ -20,7 +20,7 @@
         <div class="text-right text-sm text-marian-500">Diajukan {{ $p->created_at->translatedFormat('d M Y H:i') }}</div>
     </div>
 
-    <dl class="mt-5 grid gap-4 text-sm sm:grid-cols-2">
+    <dl class="mt-5 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
         @if ($admin)
             <div>
                 <dt class="text-marian-500">Peminjam</dt>
@@ -34,9 +34,13 @@
         <div>
             <dt class="text-marian-500">Tanggal</dt>
             <dd class="font-medium">
-                {{ $p->tanggal_pinjam->translatedFormat('d M Y') }} s/d {{ $p->tanggal_rencana_kembali->translatedFormat('d M Y') }}
+                {{ $p->waktuPinjam() }} s/d {{ $p->waktuRencanaKembali() }}
                 <span class="text-marian-500">({{ $p->tanggal_pinjam->diffInDays($p->tanggal_rencana_kembali) }} hari)</span>
             </dd>
+        </div>
+        <div>
+            <dt class="text-marian-500">Kategori</dt>
+            <dd class="font-medium">{{ $p->kategori_pemakaian->labelSingkat() }}</dd>
         </div>
         <div class="sm:col-span-2">
             <dt class="text-marian-500">Tujuan</dt>
@@ -88,7 +92,7 @@
                 <tbody class="divide-y">
                     @foreach ($p->peminjamanUnit as $u)
                         <tr>
-                            <td class="whitespace-nowrap px-3 py-2 font-mono">{{ $u->unitBarang->kode_unit }}</td>
+                            <td class="whitespace-nowrap px-3 py-2 font-mono">{{ $u->unitBarang->kode_unit ?? 'Stok tanpa QR' }}</td>
                             <td class="px-3 py-2">{{ $u->unitBarang->barang->nama }}</td>
                             <td class="whitespace-nowrap px-3 py-2">{{ $u->dikembalikan_pada?->translatedFormat('d M Y H:i') ?? 'Belum' }}</td>
                             <td class="px-3 py-2">@if ($u->kondisi_kembali)<x-admin.badge :value="$u->kondisi_kembali" />@else — @endif</td>

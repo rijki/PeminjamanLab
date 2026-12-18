@@ -4,13 +4,11 @@ namespace Tests\Feature\Admin;
 
 use App\Models\Barang;
 use App\Models\Kategori;
-use App\Models\Lokasi;
-use App\Models\UnitBarang;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-class KategoriLokasiTest extends TestCase
+class KategoriTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -64,29 +62,13 @@ class KategoriLokasiTest extends TestCase
         $this->assertModelExists($kategori);
     }
 
-    public function test_admin_bisa_kelola_lokasi_dan_lokasi_terpakai_tidak_bisa_dihapus(): void
-    {
-        $this->actingAs($this->admin)->post('/admin/lokasi', ['nama' => 'Gudang', 'keterangan' => 'Lantai 1'])
-            ->assertSessionHas('success');
-        $lokasi = Lokasi::where('nama', 'Gudang')->firstOrFail();
-
-        $this->post('/admin/lokasi', ['nama' => 'Gudang'])->assertSessionHasErrors('nama');
-
-        $kategori = Kategori::create(['nama' => 'Elektronik']);
-        $barang = Barang::create(['kategori_id' => $kategori->id, 'kode' => 'PRJ', 'nama' => 'Proyektor']);
-        UnitBarang::create(['barang_id' => $barang->id, 'lokasi_id' => $lokasi->id, 'kode_unit' => 'PRJ-001']);
-
-        $this->delete("/admin/lokasi/{$lokasi->id}")->assertSessionHas('error');
-        $this->assertModelExists($lokasi);
-    }
-
     public function test_peminjam_tidak_bisa_akses_data_master(): void
     {
         $peminjam = User::factory()->create();
 
         $this->actingAs($peminjam)->get('/admin/kategori')->assertForbidden();
         $this->post('/admin/kategori', ['nama' => 'Coba'])->assertForbidden();
-        $this->get('/admin/lokasi')->assertForbidden();
+        $this->get('/admin/unit')->assertForbidden();
         $this->assertSame(0, Kategori::count());
     }
 }

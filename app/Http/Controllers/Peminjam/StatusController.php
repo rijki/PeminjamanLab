@@ -73,8 +73,9 @@ class StatusController extends Controller
     {
         $p = Peminjaman::with('peminjam')->where('kode_peminjaman', $request->kode)->first();
 
-        // Pesan sama untuk kode salah maupun NIM salah agar data tidak bisa ditebak
-        if (! $p || $p->peminjam->nomor_identitas !== $request->nomor_identitas) {
+        // Pesan sama untuk kode salah maupun NIM salah agar data tidak bisa ditebak.
+        // NIM dibandingkan tanpa membedakan huruf besar/kecil (sama seperti pencocokan di form ajuan).
+        if (! $p || strcasecmp((string) $p->peminjam->nomor_identitas, $request->nomor_identitas) !== 0) {
             return back()->withInput()->withErrors(['kode' => 'Kode peminjaman atau nomor identitas tidak cocok.']);
         }
 
@@ -83,7 +84,7 @@ class StatusController extends Controller
         return redirect()->route('peminjam.status.show', $p->kode_peminjaman);
     }
 
-    public function show(Request $request, string $kode, PeminjamanService $service, QrService $qr, IdentitasPeminjamService $identitas): View|RedirectResponse
+    public function show(Request $request, string $kode, QrService $qr, IdentitasPeminjamService $identitas): View|RedirectResponse
     {
         $p = Peminjaman::where('kode_peminjaman', strtoupper($kode))->first();
 
@@ -100,7 +101,6 @@ class StatusController extends Controller
 
         return view('peminjam.status.show', [
             'peminjaman' => $p,
-            'batasAmbil' => $service->batasAmbil($p),
             // QR berisi kode peminjaman; ditunjukkan ke petugas saat mengambil barang
             'qr' => $qr->svg($p->kode_peminjaman, 200),
             'emailSamar' => $identitas->samarkan($p->peminjam->email),

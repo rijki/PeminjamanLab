@@ -2,8 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\Peran;
-use App\Enums\StatusAkun;
+use App\Http\Controllers\Concerns\HapusBanyak;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\PeminjamRequest;
 use App\Models\User;
@@ -12,9 +11,11 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** Data peminjam. Parameter {peminjam} hanya cocok dengan user ber-role peminjam (lihat RouteServiceProvider). */
+/** Data peminjam (dibuat otomatis lewat ajuan; admin hanya melihat, mengubah, menonaktifkan). Parameter {peminjam} hanya cocok dengan user ber-role peminjam (lihat RouteServiceProvider). */
 class PeminjamController extends Controller
 {
+    use HapusBanyak;
+
     public function index(Request $request): View
     {
         $peminjam = User::peminjam()
@@ -31,27 +32,6 @@ class PeminjamController extends Controller
             ->withQueryString();
 
         return view('admin.peminjam.index', compact('peminjam'));
-    }
-
-    public function create(): View
-    {
-        return view('admin.peminjam.form', ['peminjam' => (new User)->forceFill(['status' => StatusAkun::Aktif])]);
-    }
-
-    public function store(PeminjamRequest $request): RedirectResponse
-    {
-        $data = $request->validated();
-
-        $peminjam = new User(collect($data)->except('status')->all());
-        // role & status tidak ada di $fillable; peminjam tanpa password (tidak login)
-        $peminjam->forceFill([
-            'password' => null,
-            'role' => Peran::Peminjam,
-            'status' => $data['status'],
-        ])->save();
-
-        return redirect()->route('admin.peminjam.index')
-            ->with('success', "Peminjam \"{$peminjam->name}\" berhasil ditambahkan.");
     }
 
     public function show(User $peminjam, KeterlambatanService $keterlambatan): View
@@ -89,13 +69,18 @@ class PeminjamController extends Controller
     public function destroy(User $peminjam): RedirectResponse
     {
         // Peminjam dengan riwayat tidak dihapus agar laporan tetap utuh; cukup dinonaktifkan
-        if ($peminjam->peminjaman()->exists()) {
-            return back()->with('error', "Peminjam \"{$peminjam->name}\" tidak bisa dihapus karena memiliki riwayat peminjaman. Nonaktifkan akunnya saja.");
+        if ($alasan = $peminjam->alasanTidakBisaDihapus()) {
+            return back()->with('error', "Peminjam \"{$peminjam->name}\" tidak bisa dihapus karena {$alasan}. Nonaktifkan akunnya saja.");
         }
 
         $peminjam->delete();
 
         return redirect()->route('admin.peminjam.index')
             ->with('success', "Peminjam \"{$peminjam->name}\" berhasil dihapus.");
+    }
+
+    public function hapusTerpilih(Request $request): RedirectResponse
+    {
+        return $this->hapusBanyak($request, User::peminjam(), 'peminjam', fn ($p) => $p->name, fn ($p) => $p->alasanTidakBisaDihapus());
     }
 }

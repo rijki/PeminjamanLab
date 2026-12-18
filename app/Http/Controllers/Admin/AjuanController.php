@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\StatusPeminjaman;
 use App\Exceptions\PeminjamanException;
+use App\Exceptions\StokTidakCukupException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\TolakRequest;
 use App\Models\Peminjaman;
@@ -30,6 +31,9 @@ class AjuanController extends Controller
     {
         try {
             $service->setujui($peminjaman, $request->user());
+        } catch (StokTidakCukupException $e) {
+            // Stok habis (mis. didahului ajuan lain): buka form Tolak berisi alasan yang disarankan
+            return back()->with('error', $e->getMessage())->with('saran_tolak', $e->saranAlasan);
         } catch (PeminjamanException $e) {
             return back()->with('error', $e->getMessage());
         }

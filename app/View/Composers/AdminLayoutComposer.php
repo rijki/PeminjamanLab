@@ -13,14 +13,6 @@ use Illuminate\View\View;
  */
 class AdminLayoutComposer
 {
-    private const LAPORAN = [
-        'peminjaman' => 'Transaksi',
-        'pengembalian' => 'Pengembalian',
-        'inventaris' => 'Inventaris',
-        'keterlambatan' => 'Keterlambatan',
-        'statistik' => 'Statistik Pemakaian',
-    ];
-
     public function __construct(private Request $request) {}
 
     public function compose(View $view): void
@@ -46,30 +38,31 @@ class AdminLayoutComposer
         return [
             ['label' => 'Dashboard', 'route' => 'admin.dashboard', 'aktif' => 'admin.dashboard', 'pola' => ['admin.dashboard'],
                 'deskripsi' => 'Ringkasan inventaris dan transaksi aktif'],
-            ['grup' => 'Data Barang', 'pola' => ['admin.barang.*', 'admin.unit.*', 'admin.kategori.*', 'admin.lokasi.*'],
-                'deskripsi' => 'Pengelolaan data barang, jenis, kategori, unit, kondisi, lokasi, serta barcode',
+            ['label' => 'Jadwal Alat', 'route' => 'admin.jadwal', 'aktif' => 'admin.jadwal', 'pola' => ['admin.jadwal'],
+                'deskripsi' => 'Jadwal pemakaian alat laboratorium'],
+            ['grup' => 'Data Barang', 'pola' => ['admin.barang.*', 'admin.unit.*', 'admin.kategori.*'],
+                'deskripsi' => 'Pengelolaan jenis barang, kategori, unit, kondisi, stok, serta barcode',
                 'items' => [
                     ['label' => 'Jenis Barang', 'route' => 'admin.barang.index', 'aktif' => 'admin.barang.*'],
                     ['label' => 'Unit & Kondisi', 'route' => 'admin.unit.index', 'aktif' => ['admin.unit.index', 'admin.unit.create', 'admin.unit.edit']],
                     ['label' => 'Kategori', 'route' => 'admin.kategori.index', 'aktif' => 'admin.kategori.*'],
-                    ['label' => 'Lokasi', 'route' => 'admin.lokasi.index', 'aktif' => 'admin.lokasi.*'],
                     ['label' => 'Cetak Label Barcode', 'route' => 'admin.unit.label', 'aktif' => 'admin.unit.label'],
                 ]],
             ['label' => 'Data Peminjam', 'route' => 'admin.peminjam.index', 'aktif' => 'admin.peminjam.*', 'pola' => ['admin.peminjam.*'],
                 'deskripsi' => 'Pengelolaan identitas dan riwayat peminjaman setiap peminjam'],
             ['grup' => 'Transaksi', 'pola' => ['admin.ajuan.*', 'admin.peminjaman.*', 'admin.pengembalian.*', 'admin.riwayat.*'],
-                'deskripsi' => 'Pengelolaan pengajuan, peminjaman aktif, pengembalian, dan riwayat transaksi',
+                'deskripsi' => 'Pengelolaan pengajuan, peminjaman aktif & pengembalian, dan riwayat transaksi',
                 'badge' => true,
                 'items' => [
                     ['label' => 'Ajuan Peminjaman', 'route' => 'admin.ajuan.index', 'aktif' => 'admin.ajuan.*', 'badge' => true],
-                    ['label' => 'Peminjaman Aktif', 'route' => 'admin.peminjaman.index', 'aktif' => 'admin.peminjaman.*'],
-                    ['label' => 'Pengembalian', 'route' => 'admin.pengembalian.index', 'aktif' => 'admin.pengembalian.*'],
+                    ['label' => 'Peminjaman Aktif', 'route' => 'admin.peminjaman.index', 'aktif' => ['admin.peminjaman.*', 'admin.pengembalian.*']],
                     ['label' => 'Riwayat Transaksi', 'route' => 'admin.riwayat.index', 'aktif' => 'admin.riwayat.*'],
                 ]],
             ['label' => 'Scan Barcode', 'route' => 'admin.scan.index', 'aktif' => 'admin.scan.*', 'pola' => ['admin.scan.*'],
                 'deskripsi' => 'Pemindaian barcode untuk mencatat penyerahan dan pengembalian barang'],
-            ['label' => 'Laporan', 'route' => 'admin.laporan.index', 'aktif' => 'admin.laporan.*', 'pola' => ['admin.laporan.*'],
-                'deskripsi' => 'Rekapitulasi transaksi, pengembalian, inventaris, keterlambatan, dan statistik pemakaian'],
+            ['label' => 'Laporan', 'route' => 'admin.laporan.show', 'params' => ['jenis' => 'statistik'], 'aktif' => 'admin.laporan.*', 'pola' => ['admin.laporan.*'],
+                'deskripsi' => 'Rekapitulasi pengembalian, inventaris, keterlambatan, dan statistik pemakaian',
+            ],
             ['grup' => 'Pengaturan', 'pola' => ['admin.pengaturan.*', 'admin.akun-admin.*'],
                 'deskripsi' => 'Pengelolaan data admin dan aturan peminjaman',
                 'items' => [

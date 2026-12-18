@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Peminjam;
 
+use App\Enums\KategoriPemakaian;
 use App\Models\Barang;
 use App\Models\Pengaturan;
 use App\Services\IdentitasPeminjamService;
@@ -10,11 +11,35 @@ use App\Services\KetersediaanService;
 use App\Services\PeminjamanService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /** Form ajuan publik: peminjam tidak login, identitas diisi di form. */
 class AjuanRequest extends FormRequest
 {
+    public const PROGRAM_STUDI = [
+        'Komunikasi Digital dan Media' => 'KMN',
+        'Ekowisata' => 'EKW',
+        'Teknologi Rekayasa Perangkat Lunak' => 'TPL',
+        'Teknologi Rekayasa Komputer' => 'TEK',
+        'Supervisor Jaminan Mutu Pangan' => 'JMP',
+        'Manajemen Industri Jasa Makanan dan Gizi' => 'GZI',
+        'Pemuliaan Tanaman dan Teknologi Benih' => 'PTB',
+        'Teknologi dan Manajemen Pembenihan Ikan' => 'IKN',
+        'Teknologi dan Manajemen Ternak' => 'TNK',
+        'Manajemen Agribisnis' => 'MAB',
+        'Manajemen Industri' => 'MNI',
+        'Analisis Kimia' => 'AKM',
+        'Teknik dan Manajemen Lingkungan' => 'LNK',
+        'Akuntansi' => 'AKN',
+        'Paramedik Veteriner' => 'PVT',
+        'Teknologi dan Manajemen Produksi Perkebunan' => 'TMP',
+        'Teknologi Produksi dan Pengembangan Masyarakat Pertanian' => 'PPP',
+    ];
+
+    /** Pilihan untuk peminjam di luar 17 program studi; nama prodi/instansi diisi di unit_lainnya. */
+    public const LAINNYA = 'Lainnya';
+
     public function authorize(): bool
     {
         return true;
@@ -38,7 +63,8 @@ class AjuanRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'nomor_identitas' => ['required', 'string', 'max:50', 'regex:/^[A-Za-z0-9.\-]+$/'],
             'email' => ['required', 'string', 'email', 'max:255'],
-            'unit' => ['nullable', 'string', 'max:100'],
+            'unit' => ['nullable', 'string', Rule::in([...array_keys(self::PROGRAM_STUDI), self::LAINNYA])],
+            'unit_lainnya' => ['nullable', 'required_if:unit,'.self::LAINNYA, 'string', 'max:100'],
             'no_hp' => ['required', 'regex:/^[0-9+\-\s]{8,20}$/'],
             // Jebakan bot: kolom tersembunyi ini harus kosong
             'website' => ['prohibited'],
@@ -47,10 +73,13 @@ class AjuanRequest extends FormRequest
             'tujuan' => ['required', 'string', 'min:5', 'max:500'],
             // Wajib menyetujui syarat peminjaman (teks syarat diatur admin)
             'setuju_syarat' => ['accepted'],
-            // Surat permohonan opsional
+            'kategori_pemakaian' => ['required', Rule::enum(KategoriPemakaian::class)],
+            // Surat opsional: PDF/DOC/DOCX maks 4 MB; wajib bila lama pinjam > pengaturan (dicek di after())
             'surat_peminjaman' => ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:4096'],
             'tanggal_pinjam' => ['required', 'date', 'after_or_equal:today'],
+            'jam_pinjam' => ['required', 'date_format:H:i'],
             'tanggal_rencana_kembali' => ['required', 'date', 'after_or_equal:tanggal_pinjam'],
+            'jam_rencana_kembali' => ['required', 'date_format:H:i'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.barang_id' => ['required', 'ulid', 'distinct', 'exists:barang,id'],
             'items.*.jumlah' => ['required', 'integer', 'min:1'],
@@ -97,7 +126,25 @@ class AjuanRequest extends FormRequest
                     $validator->errors()->add('tanggal_rencana_kembali', "Lama pinjam maksimal {$maksHari} hari.");
                 }
 
+                // Di hari yang sama, jam kembali harus setelah jam pinjam
+                if ($mulai->isSameDay($selesai) && $this->input('jam_rencana_kembali') <= $this->input('jam_pinjam')) {
+                    $validator->errors()->add('jam_rencana_kembali', 'Jam rencana kembali harus setelah jam pinjam.');
+                }
 
+                // Surat wajib hanya untuk peminjaman yang lebih lama dari batas di pengaturan (0 = tidak pernah wajib)
+                $batasSurat = Pengaturan::angka(Pengaturan::SURAT_WAJIB_LEBIH_DARI_HARI);
+                if ($batasSurat > 0 && $mulai->diffInDays($selesai) > $batasSurat && ! $this->hasFile('surat_peminjaman')) {
+                    $validator->errors()->add('surat_peminjaman', "Surat peminjaman wajib diunggah untuk peminjaman lebih dari {$batasSurat} hari.");
+                }
+
+                // Alat khusus laboratorium tidak boleh dibawa pulang
+                if ($this->input('kategori_pemakaian') === KategoriPemakaian::DibawaPulang->value) {
+                    $khususLab = Barang::whereIn('id', collect($this->input('items'))->pluck('barang_id'))
+                        ->where('hanya_di_lab', true)->orderBy('nama')->pluck('nama');
+                    if ($khususLab->isNotEmpty()) {
+                        $validator->errors()->add('kategori_pemakaian', $khususLab->join(', ', ' dan ').' hanya boleh dipakai di laboratorium. Pilih kategori Laboratorium atau hapus alat tersebut.');
+                    }
+                }
 
                 // Peringatan awal ketersediaan; dicek ulang saat admin menyetujui
                 $permintaan = collect($this->input('items'))->pluck('jumlah', 'barang_id')->map(fn ($j) => (int) $j)->all();
@@ -118,13 +165,19 @@ class AjuanRequest extends FormRequest
     /** Data identitas peminjam. */
     public function identitas(): array
     {
-        return $this->safe()->only(['name', 'nomor_identitas', 'email', 'unit', 'no_hp']);
+        $data = $this->safe()->only(['name', 'nomor_identitas', 'email', 'unit', 'no_hp']);
+        // "Lainnya" diganti nama prodi/instansi yang diketik peminjam
+        if (($data['unit'] ?? null) === self::LAINNYA) {
+            $data['unit'] = trim((string) $this->validated('unit_lainnya'));
+        }
+
+        return $data;
     }
 
     /** Data ajuan (tanpa identitas). */
     public function ajuan(): array
     {
-        return $this->safe()->only(['tujuan', 'tanggal_pinjam', 'tanggal_rencana_kembali', 'items']);
+        return $this->safe()->only(['tujuan', 'kategori_pemakaian', 'tanggal_pinjam', 'jam_pinjam', 'tanggal_rencana_kembali', 'jam_rencana_kembali', 'items']);
     }
 
     public function attributes(): array
@@ -134,6 +187,10 @@ class AjuanRequest extends FormRequest
             'nomor_identitas' => 'nomor identitas (NIM/NIP)',
             'no_hp' => 'no. HP',
             'unit' => 'unit/prodi',
+            'unit_lainnya' => 'nama program studi/instansi',
+            'kategori_pemakaian' => 'kategori peminjaman',
+            'jam_pinjam' => 'jam pinjam',
+            'jam_rencana_kembali' => 'jam rencana kembali',
             'tujuan' => 'tujuan peminjaman',
             'surat_peminjaman' => 'surat peminjaman',
             'tanggal_pinjam' => 'tanggal pinjam',
@@ -151,7 +208,7 @@ class AjuanRequest extends FormRequest
             'no_hp.regex' => 'No. HP hanya boleh berisi angka, spasi, + atau - (8–20 karakter).',
             'website.prohibited' => 'Ajuan tidak dapat diproses.',
             'setuju_syarat.accepted' => 'Centang persetujuan syarat peminjaman untuk mengirim ajuan.',
-            'surat_peminjaman.required' => 'Unggah surat peminjaman (PDF, DOC, atau DOCX).',
+            'unit_lainnya.required_if' => 'Tulis nama program studi atau instansi Anda.',
             'surat_peminjaman.mimes' => 'Surat peminjaman harus berformat PDF, DOC, atau DOCX.',
             'surat_peminjaman.max' => 'Ukuran surat peminjaman maksimal 4 MB.',
             'tanggal_pinjam.after_or_equal' => 'Tanggal pinjam tidak boleh sebelum hari ini.',

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\KategoriPemakaian;
 use App\Enums\StatusPeminjaman;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -17,12 +18,19 @@ class Peminjaman extends Model
     protected $table = 'peminjaman';
 
     protected $fillable = [
-        'kode_peminjaman', 'user_id', 'tujuan', 'surat_peminjaman', 'tanggal_pinjam', 'tanggal_rencana_kembali', 'status',
+        'kode_peminjaman', 'user_id', 'tujuan', 'kategori_pemakaian', 'surat_peminjaman', 'tanggal_pinjam', 'jam_pinjam',
+        'tanggal_rencana_kembali', 'jam_rencana_kembali', 'status',
         'alasan_penolakan', 'diverifikasi_oleh', 'diverifikasi_pada', 'diserahkan_pada',
+    ];
+
+    /** Nilai bawaan sama dengan default kolom, supaya model baru langsung punya kategori. */
+    protected $attributes = [
+        'kategori_pemakaian' => 'laboratorium',
     ];
 
     protected $casts = [
         'status' => StatusPeminjaman::class,
+        'kategori_pemakaian' => KategoriPemakaian::class,
         'tanggal_pinjam' => 'date',
         'tanggal_rencana_kembali' => 'date',
         'diverifikasi_pada' => 'datetime',
@@ -92,6 +100,18 @@ class Peminjaman extends Model
     public function bisaDibatalkan(): bool
     {
         return $this->status->bisaDibatalkan();
+    }
+
+    /** Tanggal + jam pinjam untuk tampilan, contoh "12 Des 2026, 08:00". */
+    public function waktuPinjam(string $format = 'd M Y'): string
+    {
+        return $this->tanggal_pinjam->translatedFormat($format).($this->jam_pinjam ? ', '.substr($this->jam_pinjam, 0, 5) : '');
+    }
+
+    /** Tanggal + jam rencana kembali untuk tampilan. */
+    public function waktuRencanaKembali(string $format = 'd M Y'): string
+    {
+        return $this->tanggal_rencana_kembali->translatedFormat($format).($this->jam_rencana_kembali ? ', '.substr($this->jam_rencana_kembali, 0, 5) : '');
     }
 
     /** Ringkasan alat, contoh: "Mikroskop Stereo ×1, pH Meter Digital ×2". */

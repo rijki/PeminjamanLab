@@ -71,6 +71,8 @@ class PencocokanScanTest extends TestCase
             'awalan Tab' => ["\tPRJ-001"],
             'karakter kontrol di tengah' => ["PRJ\x02-001\x03"],
             'prefix simbologi AIM' => [']Q1PRJ-001'],
+            'QR label berisi alamat' => ['https://lab.example.ac.id/u/PRJ-001'],
+            'alamat localhost + garis miring akhir' => ["http://localhost:8001/u/prj-001/\r\n"],
         ];
     }
 

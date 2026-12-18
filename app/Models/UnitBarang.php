@@ -18,7 +18,7 @@ class UnitBarang extends Model
 
     protected $table = 'unit_barang';
 
-    protected $fillable = ['barang_id', 'lokasi_id', 'kode_unit', 'kondisi', 'status', 'tanggal_perolehan'];
+    protected $fillable = ['barang_id', 'kode_unit', 'kondisi', 'status', 'tanggal_perolehan', 'keterangan_perolehan'];
 
     protected $casts = [
         'kondisi' => KondisiUnit::class,
@@ -37,14 +37,15 @@ class UnitBarang extends Model
         return $this->belongsTo(Barang::class);
     }
 
-    public function lokasi(): BelongsTo
-    {
-        return $this->belongsTo(Lokasi::class);
-    }
-
     public function peminjamanUnit(): HasMany
     {
         return $this->hasMany(PeminjamanUnit::class);
+    }
+
+    /** Riwayat perubahan kondisi/status, terbaru di atas. */
+    public function riwayatKondisi(): HasMany
+    {
+        return $this->hasMany(RiwayatKondisiUnit::class)->latest();
     }
 
     /** Catatan pengembalian terakhir (sumber keterangan kondisi di laporan inventaris). */
@@ -77,5 +78,11 @@ class UnitBarang extends Model
     public function bisaDipinjam(): bool
     {
         return $this->kondisi === KondisiUnit::Baik && $this->status === StatusUnit::Tersedia;
+    }
+
+    /** Unit yang pernah dipinjam disimpan demi riwayat (null = boleh dihapus). */
+    public function alasanTidakBisaDihapus(): ?string
+    {
+        return $this->peminjamanUnit()->exists() ? 'tercatat di riwayat peminjaman' : null;
     }
 }

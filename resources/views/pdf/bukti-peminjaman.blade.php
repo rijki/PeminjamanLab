@@ -41,11 +41,9 @@
                     <tr><td class="label">Program studi / unit</td><td>{{ $p->peminjam->unit ?? '-' }}</td></tr>
                     <tr><td class="label">Email / No. HP</td><td>{{ $p->peminjam->email }} / {{ $p->peminjam->no_hp ?? '-' }}</td></tr>
                     <tr><td class="label">Tujuan</td><td>{{ $p->tujuan }}</td></tr>
-                    <tr><td class="label">Tanggal pinjam</td><td>{{ $p->tanggal_pinjam->translatedFormat('l, d F Y') }}</td></tr>
-                    <tr><td class="label">Rencana kembali</td><td>{{ $p->tanggal_rencana_kembali->translatedFormat('l, d F Y') }}</td></tr>
-                    @if ($p->status === StatusPeminjaman::Disetujui)
-                        <tr><td class="label">Batas pengambilan</td><td>{{ $batasAmbil->translatedFormat('d F Y') }}</td></tr>
-                    @endif
+                    <tr><td class="label">Tanggal pinjam</td><td>{{ $p->waktuPinjam('l, d F Y') }}</td></tr>
+                    <tr><td class="label">Rencana kembali</td><td>{{ $p->waktuRencanaKembali('l, d F Y') }}</td></tr>
+                    <tr><td class="label">Kategori</td><td>{{ $p->kategori_pemakaian->labelSingkat() }}</td></tr>
                     @if ($p->diverifikasi_pada)
                         <tr><td class="label">Disetujui</td><td>{{ $p->diverifikasi_pada->translatedFormat('d F Y H:i') }} oleh {{ $p->verifikator?->name ?? '-' }}</td></tr>
                     @endif
@@ -65,13 +63,18 @@
         </thead>
         <tbody>
             @foreach ($p->detail as $i => $d)
-                @php $unit = $p->peminjamanUnit->filter(fn ($u) => $u->unitBarang->barang_id === $d->barang_id)->map(fn ($u) => $u->unitBarang->kode_unit); @endphp
+                @php
+                    $unit = $p->peminjamanUnit->filter(fn ($u) => $u->unitBarang->barang_id === $d->barang_id)
+                        ->map(fn ($u) => $u->unitBarang->kode_unit)
+                        ->filter()
+                        ->values();
+                @endphp
                 <tr>
                     <td>{{ $i + 1 }}</td>
                     <td>{{ $d->barang->nama }}</td>
                     <td>{{ $d->barang->kode }}</td>
                     <td>{{ $d->jumlah }}</td>
-                    <td>{{ $unit->isNotEmpty() ? $unit->join(', ') : 'Diisi saat serah-terima: ______________' }}</td>
+                    <td>{{ $unit->isNotEmpty() ? $unit->join(', ') : ($p->status === StatusPeminjaman::Disetujui ? 'Diisi saat serah-terima: ______________' : 'Stok dicatat berdasarkan jumlah') }}</td>
                 </tr>
             @endforeach
         </tbody>

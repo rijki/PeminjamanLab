@@ -16,7 +16,7 @@
             @csrf
             @if ($edit) @method('PUT') @endif
 
-            <div class="grid gap-4 sm:grid-cols-3">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div class="sm:col-span-2">
                     <x-input-label for="nama" value="Nama Barang *" />
                     <x-text-input id="nama" name="nama" class="mt-1 block w-full" :value="old('nama', $barang->nama)" required autofocus maxlength="150" />
@@ -26,30 +26,36 @@
                 <div>
                     <x-input-label for="kode" value="Kode Barang *" />
                     <x-text-input id="kode" name="kode" class="mt-1 block w-full font-mono uppercase" :value="old('kode', $barang->kode)"
-                                  required maxlength="5" placeholder="PRJ" :readonly="$kodeTerkunci" />
+                                  required maxlength="5" placeholder="AUT" :readonly="$kodeTerkunci" />
                     <p class="mt-1 text-xs text-marian-500">
-                        {{ $kodeTerkunci ? 'Terkunci karena sudah ada unit.' : '2–5 huruf. Dipakai untuk kode unit, misal PRJ-001.' }}
+                        {{ $kodeTerkunci ? 'Terkunci karena sudah ada stok.' : '2–5 huruf/angka. Untuk QR menjadi awalan kode unit.' }}
                     </p>
                     <x-input-error :messages="$errors->get('kode')" class="mt-2" />
                 </div>
             </div>
 
-            <div x-data="{ tipe: '{{ old('tipe', $barang->tipe?->value ?? 'unit') }}' }">
-                <div class="grid gap-4 sm:grid-cols-3">
-                    <div>
-                        <x-input-label for="tipe" value="Tipe Barang *" />
-                        <x-select id="tipe" name="tipe" class="mt-1 block w-full" x-model="tipe" required>
-                            <option value="unit">Unit fisik (QR per unit)</option>
-                            <option value="jumlah">Jumlah / stok (tanpa unit QR)</option>
-                        </x-select>
-                    </div>
-                    <div x-show="tipe === 'jumlah'">
-                        <x-input-label for="stok" value="Stok Awal *" />
-                        <x-text-input id="stok" type="number" min="0" name="stok" class="mt-1 block w-full"
-                                      :value="old('stok', $barang->stok ?? 0)" x-bind:required="tipe === 'jumlah'" />
-                        <x-input-error :messages="$errors->get('stok')" class="mt-2" />
-                    </div>
-                </div>
+            <div>
+                <x-input-label for="metode_pencatatan" value="Metode Pencatatan *" />
+                <x-select id="metode_pencatatan" name="metode_pencatatan" class="mt-1 block w-full" required :disabled="$kodeTerkunci">
+                    @foreach (\App\Enums\MetodePencatatan::cases() as $metode)
+                        <option value="{{ $metode->value }}" @selected(old('metode_pencatatan', $barang->metode_pencatatan?->value ?? 'qr') === $metode->value)>{{ $metode->label() }}</option>
+                    @endforeach
+                </x-select>
+                @if ($kodeTerkunci)
+                    <input type="hidden" name="metode_pencatatan" value="{{ $barang->metode_pencatatan->value }}">
+                @endif
+                <x-input-error :messages="$errors->get('metode_pencatatan')" class="mt-2" />
+            </div>
+
+            <div>
+                <label class="flex items-start gap-3 rounded-2xl border border-marian-100 p-3">
+                    <input type="checkbox" name="hanya_di_lab" value="1" class="mt-0.5 rounded border-marian-200 text-indigo-600"
+                           @checked(old('hanya_di_lab', $barang->hanya_di_lab))>
+                    <span>
+                        <span class="block text-sm font-semibold text-marian-900">Hanya dipakai di laboratorium</span>
+                        <span class="block text-xs text-marian-500">Alat besar/tertentu (mis. mikroskop) tidak boleh dibawa pulang. Ajuan kategori "Dibawa Pulang" yang memuat alat ini akan ditolak.</span>
+                    </span>
+                </label>
             </div>
 
             <div>

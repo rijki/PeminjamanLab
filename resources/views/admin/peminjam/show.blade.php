@@ -5,7 +5,7 @@
         <x-link-button :href="route('admin.peminjam.edit', $peminjam)">Ubah</x-link-button>
     </x-admin.judul>
 
-    <div class="grid gap-6 lg:grid-cols-3">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div class="rounded-3xl bg-white p-6 shadow-lembut ring-1 ring-marian-100">
             <dl class="space-y-3 text-sm">
                 <div><dt class="text-marian-500">Status</dt><dd><x-admin.badge :value="$peminjam->status" /></dd></div>

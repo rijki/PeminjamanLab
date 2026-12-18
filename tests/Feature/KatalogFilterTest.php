@@ -3,15 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\Kategori;
-use App\Models\Lokasi;
-use App\Models\UnitBarang;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\Concerns\DataPeminjaman;
 use Tests\TestCase;
 
-/** Katalog publik bergaya etalase: sidebar filter (cari, tanggal, kategori, lokasi, tersedia) */
+/** Katalog publik bergaya etalase: cari, tanggal, kategori, dan ketersediaan. */
 class KatalogFilterTest extends TestCase
 {
     use DataPeminjaman, RefreshDatabase;
@@ -37,18 +35,14 @@ class KatalogFilterTest extends TestCase
         $this->assertSame(['pH Meter Digital'], $this->namaDi('/?q=PHM'));
     }
 
-    public function test_filter_kategori_dan_lokasi(): void
+    public function test_filter_kategori(): void
     {
         $this->buatBarang('MKR', 1, 'Mikroskop Stereo');
         $phm = $this->buatBarang('PHM', 1, 'pH Meter Digital');
 
         $ukur = Kategori::create(['nama' => 'Alat Ukur']);
         $phm->update(['kategori_id' => $ukur->id]);
-        $aseptik = Lokasi::create(['nama' => 'Ruang Tanam Aseptik']);
-        UnitBarang::where('kode_unit', 'PHM-001')->update(['lokasi_id' => $aseptik->id]);
-
         $this->assertSame(['pH Meter Digital'], $this->namaDi('/?kategori_id='.$ukur->id));
-        $this->assertSame(['pH Meter Digital'], $this->namaDi('/?lokasi_id='.$aseptik->id));
         $this->get('/?kategori_id=bukan-ulid')->assertSessionHasErrors('kategori_id');
     }
 
@@ -70,6 +64,8 @@ class KatalogFilterTest extends TestCase
 
         $this->get('/?mulai=2026-10-09')->assertSessionHasErrors('mulai');
         $this->get('/?mulai=2026-10-12&selesai=2026-10-11')->assertSessionHasErrors('selesai');
+        // Tanggal kembali saja (tanpa tanggal pinjam) tidak boleh di masa lalu
+        $this->get('/?selesai=2026-10-09')->assertSessionHasErrors('selesai');
     }
 
     public function test_urut_nama_dan_paginasi(): void

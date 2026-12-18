@@ -1,6 +1,6 @@
-@props(['barang', 'sisa' => null])
+@props(['barang', 'sisa' => null, 'diajukan' => 0])
 
-{{-- Kartu alat ala etalase toko: gambar dalam bingkai, nama, lalu baris bawah berisi kode & sisa unit --}}
+{{-- Kartu alat ala etalase toko: gambar dalam bingkai, nama, metode pencatatan, dan sisa stok --}}
 <article class="group flex min-w-0 flex-col rounded-3xl bg-white p-2 lg:rounded-4xl lg:p-3 shadow-lembut ring-1 ring-marian-100 transition hover:-translate-y-1 hover:ring-2 hover:ring-magenta focus-within:ring-2 focus-within:ring-magenta active:ring-2 active:ring-magenta">
     <a href="{{ route('peminjam.katalog.show', $barang) }}" class="relative block overflow-hidden rounded-2xl bg-gradient-to-br lg:rounded-3xl from-marian-50 to-marian-100">
         @if ($barang->foto)
@@ -19,7 +19,8 @@
 
     <div class="flex flex-1 flex-col px-1 pb-1 pt-3 lg:px-2 lg:pt-4">
         <a href="{{ route('peminjam.katalog.show', $barang) }}" class="text-sm font-bold leading-snug text-marian-900 hover:text-marian-700 lg:text-base">{{ $barang->nama }}</a>
-        <span class="mb-3 mt-0.5 line-clamp-1 text-[11px] text-marian-500 lg:mb-4 lg:text-xs">{{ $barang->kategori->nama }}</span>
+        <span class="mt-0.5 line-clamp-1 text-[11px] text-marian-500 lg:text-xs">{{ $barang->kategori->nama }}</span>
+        <span class="mb-3 mt-1 text-[10px] font-semibold text-marian-600 lg:mb-4 lg:text-xs">{{ $barang->metode_pencatatan->label() }}</span>
 
         <div class="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border-t border-marian-100 pt-2 lg:pt-3">
             <span class="font-mono text-[11px] font-semibold text-marian-500 lg:text-xs">{{ $barang->kode }}</span>
@@ -27,6 +28,10 @@
                 <span class="text-xs font-bold lg:text-sm {{ $sisa > 0 ? 'text-marian-800' : 'text-marian-300' }}">{{ $sisa > 0 ? $sisa.' tersedia' : '0 tersedia' }}</span>
             @endif
         </div>
+        {{-- Antrean: ajuan lain yang masih menunggu verifikasi (belum mengurangi sisa) --}}
+        @if (! is_null($sisa) && $sisa > 0 && $diajukan > 0)
+            <span class="mt-1 text-[10px] font-semibold text-magenta lg:text-xs">{{ $diajukan }} unit sedang diajukan orang lain</span>
+        @endif
 
         <a href="{{ route('peminjam.ajuan.create', ['barang_id' => $barang->id]) }}"
            class="mt-2 inline-flex items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-marian-900 to-marian-700 px-3 py-1.5 text-xs font-semibold lg:mt-3 lg:gap-2 lg:px-4 lg:py-2 lg:text-sm text-white transition hover:from-marian-950 hover:to-marian-800"

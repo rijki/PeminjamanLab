@@ -5,16 +5,14 @@ namespace Tests\Feature\Transaksi;
 use App\Models\Barang;
 use App\Models\Peminjaman;
 use App\Models\PeminjamanUnit;
-use App\Models\Pengaturan;
 use App\Models\UnitBarang;
 use App\Models\User;
 use App\Notifications\AjuanBaru;
-use App\Notifications\AjuanKedaluwarsa;
+use App\Notifications\AjuanDisetujui;
 use App\Notifications\PengingatPengembalian;
 use App\Services\LaporanService;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Notification;
 use Tests\Concerns\DataPeminjaman;
 use Tests\TestCase;
 
@@ -31,50 +29,16 @@ class SchedulerNotifikasiLaporanTest extends TestCase
         $this->peminjam = User::factory()->create();
     }
 
-    // ---------- Scheduler: kedaluwarsa ----------
+    // ---------- Kedaluwarsa otomatis mati secara bawaan (pengaturan 0) ----------
 
-    public function test_ajuan_disetujui_yang_lewat_batas_ambil_menjadi_kedaluwarsa(): void
+    public function test_ajuan_disetujui_tetap_aktif_meski_lama_tidak_diambil_bila_kedaluwarsa_otomatis_mati(): void
     {
-        Notification::fake();
-        $b = $this->buatBarang('PRJ', 5);
-        // batas ambil 1 hari: pinjam 8 Okt → paling lambat 9 Okt → 10 Okt kedaluwarsa
-        $lewat = $this->buatPeminjaman($this->peminjam, 'disetujui', '2026-10-08', '2026-10-12', [$b->id => 1]);
-        // pinjam 9 Okt → paling lambat 10 Okt (hari ini) → belum kedaluwarsa
-        $masih = $this->buatPeminjaman($this->peminjam, 'disetujui', '2026-10-09', '2026-10-12', [$b->id => 1]);
-        $menunggu = $this->buatPeminjaman($this->peminjam, 'menunggu', '2026-10-01', '2026-10-02', [$b->id => 1]);
-
-        $this->artisan('peminjaman:kedaluwarsa')->expectsOutputToContain('1 ajuan')->assertSuccessful();
-
-        $this->assertSame('kedaluwarsa', $lewat->fresh()->status->value);
-        $this->assertSame('disetujui', $masih->fresh()->status->value);
-        $this->assertSame('menunggu', $menunggu->fresh()->status->value);
-        Notification::assertSentToTimes($this->peminjam, AjuanKedaluwarsa::class, 1);
-
-        // Dijalankan lagi tidak memproses ulang
-        $this->artisan('peminjaman:kedaluwarsa')->expectsOutputToContain('0 ajuan')->assertSuccessful();
-    }
-
-    public function test_opsi_tanggal_untuk_simulasi(): void
-    {
-        $b = $this->buatBarang('PRJ', 5);
-        $p = $this->buatPeminjaman($this->peminjam, 'disetujui', '2026-10-15', '2026-10-16', [$b->id => 1]);
-
-        $this->artisan('peminjaman:kedaluwarsa', ['--tanggal' => '2026-10-16'])->assertSuccessful();
-        $this->assertSame('disetujui', $p->fresh()->status->value);
-
-        $this->artisan('peminjaman:kedaluwarsa', ['--tanggal' => '2026-10-17'])->assertSuccessful();
-        $this->assertSame('kedaluwarsa', $p->fresh()->status->value);
-    }
-
-    public function test_batas_ambil_mengikuti_pengaturan(): void
-    {
-        Pengaturan::atur(Pengaturan::BATAS_AMBIL_HARI, 3);
-        $b = $this->buatBarang('PRJ', 5);
-        $p = $this->buatPeminjaman($this->peminjam, 'disetujui', '2026-10-08', '2026-10-15', [$b->id => 1]);
-
+        $b = $this->buatBarang('PRJ', 2);
+        $p = $this->buatPeminjaman($this->peminjam, 'disetujui', '2026-10-01', '2026-10-05', [$b->id => 1]);
+        $this->travelTo(now()->setDate(2026, 10, 20));
         $this->artisan('peminjaman:kedaluwarsa')->assertSuccessful();
-
         $this->assertSame('disetujui', $p->fresh()->status->value);
+        $this->assertStringContainsString('dapat dinyatakan kedaluwarsa', (new AjuanDisetujui($p))->pesan());
     }
 
     // ---------- Scheduler: pengingat H-1 ----------
@@ -98,27 +62,12 @@ class SchedulerNotifikasiLaporanTest extends TestCase
     {
         $jadwal = collect(app(Schedule::class)->events())->map(fn ($e) => $e->command.' @ '.$e->expression)->join("\n");
 
-        // Scheduler kedaluwarsa dikomentari di Sprint 2
-        // $this->assertStringContainsString('peminjaman:kedaluwarsa', $jadwal);
-        // $this->assertStringContainsString('5 0 * * *', $jadwal);
+        $this->assertStringContainsString('peminjaman:kedaluwarsa @ 5 0 * * *', $jadwal);
         $this->assertStringContainsString('peminjaman:pengingat', $jadwal);
         $this->assertStringContainsString('0 7 * * *', $jadwal);
     }
 
     // ---------- Notifikasi email (peminjam tidak login) ----------
-
-    public function test_email_peminjam_berisi_tautan_status_yang_bisa_dibuka_tanpa_login(): void
-    {
-        $b = $this->buatBarang('PRJ', 1);
-        $p = $this->buatPeminjaman($this->peminjam, 'kedaluwarsa', '2026-10-01', '2026-10-02', [$b->id => 1]);
-
-        $mail = (new AjuanKedaluwarsa($p))->toMail($this->peminjam);
-        $this->assertStringContainsString($p->kode_peminjaman, $mail->subject);
-        $this->assertStringContainsString('signature=', $mail->actionUrl);
-
-        $this->get($mail->actionUrl)->assertOk()->assertSee($p->kode_peminjaman)->assertSee('kedaluwarsa');
-        $this->assertGuest();
-    }
 
     public function test_email_admin_menuju_halaman_detail_admin(): void
     {
@@ -139,7 +88,7 @@ class SchedulerNotifikasiLaporanTest extends TestCase
         $p = $this->buatPeminjaman($this->peminjam, 'disetujui', '2026-10-02', '2026-10-05', [$b->id => 1]);
         $this->serahkanUnit($p, ['PRJ-001']);
 
-        foreach (['peminjaman', 'pengembalian', 'inventaris', 'keterlambatan', 'statistik'] as $jenis) {
+        foreach (['pengembalian', 'inventaris', 'keterlambatan', 'statistik'] as $jenis) {
             $this->actingAs($admin)->get("/admin/laporan/{$jenis}?dari=2026-10-01&sampai=2026-10-10")->assertOk();
 
             $pdf = $this->get("/admin/laporan/{$jenis}?dari=2026-10-01&sampai=2026-10-10&format=pdf");
@@ -171,8 +120,9 @@ class SchedulerNotifikasiLaporanTest extends TestCase
         $this->assertContains('Keterangan Kondisi', $laporan['kolom']);
         $this->assertContains('Tahun Pembelian', $laporan['kolom']);
         [$baik, $rusak] = $laporan['baris'];
-        $this->assertSame(['Baik, siap dipinjam', '2023'], [$baik[6], $baik[8]]);
-        $this->assertSame('Rusak, dalam perbaikan — Lensa retak (kembali 02/10/2026)', $rusak[6]);
+        $this->assertSame(['Tersedia', 'Baik, siap dipinjam', '2023'], [$baik[6], $baik[7], $baik[8]]);
+        $this->assertSame('Perbaikan', $rusak[6]);
+        $this->assertSame('Rusak, dalam perbaikan — Lensa retak (kembali 02/10/2026)', $rusak[7]);
         $this->assertSame('2025', $rusak[8]);
         $this->assertSame(1, $laporan['ringkasan']['Kondisi rusak']);
         $this->assertSame('1 unit (1 rusak)', $laporan['ringkasan']['Tahun 2025']);
@@ -182,9 +132,11 @@ class SchedulerNotifikasiLaporanTest extends TestCase
     {
         $admin = User::factory()->admin()->create();
 
-        $this->actingAs($admin)->get('/admin/laporan/peminjaman?dari=2026-10-10&sampai=2026-10-01')->assertSessionHasErrors('sampai');
+        $this->actingAs($admin)->get('/admin/laporan/pengembalian?dari=2026-10-10&sampai=2026-10-01')->assertSessionHasErrors('sampai');
+        // Laporan Transaksi dipindah ke Riwayat
+        $this->get('/admin/laporan/peminjaman')->assertNotFound();
         $this->get('/admin/laporan/tidakada')->assertNotFound();
-        $this->actingAs($this->peminjam)->get('/admin/laporan/peminjaman')->assertForbidden();
+        $this->actingAs($this->peminjam)->get('/admin/laporan/pengembalian')->assertForbidden();
     }
 
     public function test_dashboard_dan_halaman_transaksi_terisi(): void
@@ -198,7 +150,9 @@ class SchedulerNotifikasiLaporanTest extends TestCase
         foreach (['disetujui', 'dipinjam', 'terlambat'] as $tab) {
             $this->get("/admin/peminjaman?tab={$tab}")->assertOk();
         }
-        $this->get('/admin/pengembalian')->assertOk();
+        // Menu Pengembalian dihapus; pencatatan lewat Peminjaman Aktif
+        $this->get('/admin/pengembalian')->assertNotFound();
+        $this->get('/admin/peminjaman?tab=dipinjam')->assertSee('Catat Pengembalian');
         $this->get('/admin/riwayat?status=selesai')->assertOk();
         foreach (Peminjaman::all() as $p) {
             $this->get("/admin/peminjaman/{$p->id}")->assertOk();
@@ -206,7 +160,7 @@ class SchedulerNotifikasiLaporanTest extends TestCase
 
         // Halaman publik peminjam (tanpa login)
         auth()->logout();
-        $this->get('/')->assertOk()->assertSee('Beaker Glass 50ml')->assertSee('Katalog Alat')->assertSee('Glass', false);
+        $this->get('/')->assertOk()->assertSee('Beaker Glass')->assertSee('Katalog Alat')->assertSee('Alat Berbahan Kaca');
         $this->get('/katalog/'.Barang::value('id'))->assertOk();
         $this->get('/ajuan')->assertOk();
         foreach ($andi->peminjaman as $p) {

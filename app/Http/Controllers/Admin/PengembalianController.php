@@ -2,36 +2,21 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\KondisiUnit;
 use App\Enums\StatusPeminjaman;
 use App\Exceptions\PeminjamanException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\PengembalianRequest;
 use App\Models\Peminjaman;
 use App\Services\KeterlambatanService;
+use App\Services\KetersediaanService;
 use App\Services\PeminjamanService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
 class PengembalianController extends Controller
 {
-    /** Pinjaman yang masih berjalan; yang terlambat ditampilkan paling atas. */
-    public function index(Request $request): View
-    {
-        $peminjaman = Peminjaman::with(['peminjam', 'detail.barang', 'peminjamanUnit'])
-            ->where('status', StatusPeminjaman::Dipinjam)
-            ->when($request->filled('q'), fn ($q) => $q->where(function ($q) use ($request) {
-                $q->where('kode_peminjaman', 'like', '%'.$request->q.'%')
-                    ->orWhereHas('peminjam', fn ($u) => $u->where('name', 'like', '%'.$request->q.'%'));
-            }))
-            ->orderBy('tanggal_rencana_kembali')
-            ->paginate(15)
-            ->withQueryString();
-
-        return view('admin.pengembalian.index', compact('peminjaman'));
-    }
-
     public function create(Peminjaman $peminjaman, KeterlambatanService $keterlambatan): View|RedirectResponse
     {
         if ($peminjaman->status !== StatusPeminjaman::Dipinjam) {
@@ -48,18 +33,19 @@ class PengembalianController extends Controller
         ]);
     }
 
-    public function store(PengembalianRequest $request, Peminjaman $peminjaman, PeminjamanService $service): RedirectResponse
+    public function store(PengembalianRequest $request, Peminjaman $peminjaman, PeminjamanService $service, KetersediaanService $ketersediaan): RedirectResponse
     {
         $unit = $request->unitDipilih();
-        if ($unit === []) {
-            return back()->withInput()->with('error', 'Centang minimal satu unit yang dikembalikan.');
+        $jumlahBarang = $request->jumlahBarangDipilih();
+        if ($unit === [] && $jumlahBarang === []) {
+            return back()->withInput()->with('error', 'Pilih minimal satu barang yang dikembalikan.');
         }
 
         // Jam diambil dari waktu sekarang; tanggal boleh mundur bila pencatatan terlambat
         $waktu = Carbon::parse($request->validated('tanggal_kembali'))->setTimeFrom(now());
 
         try {
-            $hasil = $service->kembalikan($peminjaman, $request->user(), $unit, $waktu);
+            $hasil = $service->kembalikan($peminjaman, $request->user(), $unit, $waktu, $jumlahBarang);
         } catch (PeminjamanException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }
@@ -71,8 +57,14 @@ class PengembalianController extends Controller
 
         $pesan = "{$peminjaman->kode_peminjaman}: {$pesan}";
 
-        return $request->boolean('dari_scan')
-            ? redirect()->route('admin.scan.index', ['mode' => 'kembali'])->with('success', $pesan)
-            : redirect()->route('admin.peminjaman.show', $peminjaman)->with('success', $pesan);
+        // Unit yang kembali rusak/hilang bisa membuat ajuan lain yang sudah disetujui kekurangan stok
+        $rusak = $hasil->filter(fn ($row) => $row->kondisi_kembali !== KondisiUnit::Baik)->pluck('unitBarang.barang_id')->unique()->values()->all();
+        $peringatan = $ketersediaan->peringatanKekurangan($rusak);
+
+        return ($request->boolean('dari_scan')
+            ? redirect()->route('admin.scan.index', ['mode' => 'kembali'])
+            : redirect()->route('admin.peminjaman.show', $peminjaman))
+            ->with('success', $pesan)
+            ->with('error', $peringatan);
     }
 }

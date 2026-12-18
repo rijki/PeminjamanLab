@@ -33,22 +33,26 @@ class PeminjamPengaturanTest extends TestCase
         ], $ubah);
     }
 
-    public function test_admin_bisa_tambah_peminjam_dan_role_selalu_peminjam(): void
+    public function test_tambah_peminjam_manual_dihapus_dan_role_tidak_bisa_diubah(): void
     {
-        $this->actingAs($this->admin)->post('/admin/peminjam', $this->dataPeminjam(['role' => 'admin']))
-            ->assertSessionHasNoErrors()->assertSessionHas('success');
+        // Data peminjam dibuat otomatis lewat ajuan, admin tidak menambah manual
+        $this->actingAs($this->admin)->get('/admin/peminjam')->assertDontSee('Tambah Peminjam');
+        $this->get('/admin/peminjam/create')->assertNotFound();
+        $this->post('/admin/peminjam', $this->dataPeminjam())->assertStatus(405);
+        $this->assertDatabaseMissing('users', ['email' => 'fajar@example.com']);
 
-        $user = User::where('email', 'fajar@example.com')->firstOrFail();
-        $this->assertSame(Peran::Peminjam, $user->role);
-        // Peminjam tidak punya akun login
-        $this->assertNull($user->password);
+        $peminjam = User::factory()->create();
+        $this->put("/admin/peminjam/{$peminjam->id}", $this->dataPeminjam(['role' => 'admin']))->assertSessionHasNoErrors();
+        $this->assertSame(Peran::Peminjam, $peminjam->fresh()->role);
     }
 
     public function test_validasi_peminjam_input_salah(): void
     {
         User::factory()->create(['email' => 'ada@example.com', 'nomor_identitas' => '111']);
 
-        $this->actingAs($this->admin)->post('/admin/peminjam', $this->dataPeminjam([
+        $p = User::factory()->create();
+        $url = "/admin/peminjam/{$p->id}";
+        $this->actingAs($this->admin)->put($url, $this->dataPeminjam([
             'name' => '',
             'email' => 'ada@example.com',
             'nomor_identitas' => '111',
@@ -56,8 +60,8 @@ class PeminjamPengaturanTest extends TestCase
             'status' => 'diblokir',
         ]))->assertSessionHasErrors(['name', 'email', 'nomor_identitas', 'no_hp', 'status']);
 
-        $this->post('/admin/peminjam', $this->dataPeminjam(['email' => 'bukan-email']))->assertSessionHasErrors('email');
-        $this->post('/admin/peminjam', $this->dataPeminjam(['nomor_identitas' => '']))->assertSessionHasErrors('nomor_identitas');
+        $this->put($url, $this->dataPeminjam(['email' => 'bukan-email']))->assertSessionHasErrors('email');
+        $this->put($url, $this->dataPeminjam(['nomor_identitas' => '']))->assertSessionHasErrors('nomor_identitas');
     }
 
     public function test_admin_bisa_mengubah_dan_menonaktifkan_peminjam(): void
@@ -119,7 +123,7 @@ class PeminjamPengaturanTest extends TestCase
         $this->actingAs($this->admin)->get('/admin/peminjam')->assertOk()->assertSee('Gita Permata');
         $this->get('/admin/peminjam?q=Gita')->assertOk()->assertSee('Gita Permata');
         $this->get("/admin/peminjam/{$peminjam->id}")->assertOk();
-        $this->get('/admin/peminjam/create')->assertOk();
+        $this->get("/admin/peminjam/{$peminjam->id}/edit")->assertOk();
     }
 
     public function test_admin_bisa_ubah_pengaturan(): void
@@ -128,10 +132,8 @@ class PeminjamPengaturanTest extends TestCase
 
         $this->put('/admin/pengaturan/aturan', [
             'lama_pinjam_maks' => 14,
-            'unit_maks_per_ajuan' => 5,
             'lama_penangguhan_hari' => 0,
-            'batas_ambil_hari' => 2,
-            'estimasi_peninjauan_hari' => 2,
+            'estimasi_peninjauan_hari' => 2, 'surat_wajib_lebih_dari_hari' => 3, 'kedaluwarsa_otomatis_hari' => 0,
             'syarat_peminjaman' => '1. Gunakan alat dengan hati-hati.
 2. Kembalikan tepat waktu.',
         ])->assertSessionHasNoErrors()->assertSessionHas('success');
@@ -145,20 +147,13 @@ class PeminjamPengaturanTest extends TestCase
 
     public function test_validasi_pengaturan_input_salah(): void
     {
-        // unit_maks_per_ajuan & batas_ambil_hari tidak lagi diatur admin → nilainya diabaikan
         $this->actingAs($this->admin)->put('/admin/pengaturan/aturan', [
             'lama_pinjam_maks' => 0,
-            'unit_maks_per_ajuan' => 'tiga',
             'lama_penangguhan_hari' => -1,
-            'batas_ambil_hari' => '',
-            'syarat_peminjaman' => '1. Syarat uji validasi pengaturan.',
-        ])->assertSessionHasErrors(['lama_pinjam_maks', 'lama_penangguhan_hari'])
-            ->assertSessionDoesntHaveErrors(['unit_maks_per_ajuan', 'batas_ambil_hari']);
+        ])->assertSessionHasErrors(['lama_pinjam_maks', 'lama_penangguhan_hari']);
 
         // Nilai lama (default) tidak berubah
         $this->assertEquals(7, Pengaturan::angka(Pengaturan::LAMA_PINJAM_MAKS));
-        $this->assertEquals(3, Pengaturan::angka(Pengaturan::UNIT_MAKS_PER_AJUAN));
-        $this->assertEquals(1, Pengaturan::angka(Pengaturan::BATAS_AMBIL_HARI));
     }
 
     public function test_peminjam_tidak_bisa_akses_data_peminjam_dan_pengaturan(): void

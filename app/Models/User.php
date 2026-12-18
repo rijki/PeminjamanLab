@@ -41,7 +41,6 @@ class User extends Authenticatable
 
     /** @var array<string, string> */
     protected $casts = [
-        'email_verified_at' => 'datetime',
         'password' => 'hashed',
         'role' => Peran::class,
         'status' => StatusAkun::class,
@@ -104,5 +103,24 @@ class User extends Authenticatable
     public function isAktif(): bool
     {
         return $this->status === StatusAkun::Aktif;
+    }
+
+    /**
+     * Alasan akun tidak boleh dihapus (null = boleh).
+     * Peminjam: punya riwayat. Admin: akun sendiri, pernah memverifikasi, atau admin aktif terakhir.
+     */
+    public function alasanTidakBisaDihapus(?User $oleh = null): ?string
+    {
+        if (! $this->isAdmin()) {
+            return $this->peminjaman()->exists() ? 'memiliki riwayat peminjaman' : null;
+        }
+
+        return match (true) {
+            $oleh !== null && $this->is($oleh) => 'akun Anda sendiri',
+            // Disimpan demi jejak audit; cukup dinonaktifkan
+            $this->verifikasi()->exists() => 'pernah memverifikasi ajuan',
+            $this->isAktif() && self::admin()->aktif()->count() <= 1 => 'harus ada minimal satu admin aktif',
+            default => null,
+        };
     }
 }

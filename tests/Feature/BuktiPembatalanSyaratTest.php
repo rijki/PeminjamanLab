@@ -122,6 +122,7 @@ class BuktiPembatalanSyaratTest extends TestCase
             'tujuan' => 'Praktikum kultur jaringan', 'tanggal_pinjam' => '2026-10-16', 'tanggal_rencana_kembali' => '2026-10-17',
             'items' => [['barang_id' => $this->barang->id, 'jumlah' => 1]],
             'setuju_syarat' => '1',
+            'kategori_pemakaian' => 'laboratorium', 'jam_pinjam' => '08:00', 'jam_rencana_kembali' => '16:00',
             'surat_peminjaman' => UploadedFile::fake()->create('surat.pdf', 120, 'application/pdf'),
         ], $ubah);
     }
@@ -132,6 +133,7 @@ class BuktiPembatalanSyaratTest extends TestCase
 
         $this->get('/ajuan')->assertOk()
             ->assertSee('Alat wajib dikembalikan dalam keadaan bersih.')
+            ->assertSee('Baca selengkapnya') // teks syarat dilipat
             ->assertSee('Saya menyetujui syarat peminjaman dan bertanggung jawab atas barang yang dipinjam');
 
         $this->post('/ajuan', $this->dataAjuan(['setuju_syarat' => null]))
@@ -147,13 +149,13 @@ class BuktiPembatalanSyaratTest extends TestCase
         $this->actingAs($this->admin)->get('/admin/pengaturan/aturan')->assertOk()->assertSee('Syarat peminjaman');
 
         $this->put('/admin/pengaturan/aturan', [
-            'lama_pinjam_maks' => 7, 'unit_maks_per_ajuan' => 3, 'lama_penangguhan_hari' => 7, 'batas_ambil_hari' => 1, 'estimasi_peninjauan_hari' => 2,
+            'lama_pinjam_maks' => 7, 'lama_penangguhan_hari' => 7, 'estimasi_peninjauan_hari' => 2, 'surat_wajib_lebih_dari_hari' => 3, 'kedaluwarsa_otomatis_hari' => 0,
             'syarat_peminjaman' => '',
         ])->assertSessionHasErrors('syarat_peminjaman');
 
         $panjang = str_repeat('Syarat panjang. ', 150); // > 255 karakter: butuh kolom TEXT
         $this->put('/admin/pengaturan/aturan', [
-            'lama_pinjam_maks' => 7, 'unit_maks_per_ajuan' => 3, 'lama_penangguhan_hari' => 7, 'batas_ambil_hari' => 1, 'estimasi_peninjauan_hari' => 2,
+            'lama_pinjam_maks' => 7, 'lama_penangguhan_hari' => 7, 'estimasi_peninjauan_hari' => 2, 'surat_wajib_lebih_dari_hari' => 3, 'kedaluwarsa_otomatis_hari' => 0,
             'syarat_peminjaman' => $panjang,
         ])->assertSessionHasNoErrors();
         $this->assertSame(trim($panjang), Pengaturan::teks(Pengaturan::SYARAT_PEMINJAMAN));

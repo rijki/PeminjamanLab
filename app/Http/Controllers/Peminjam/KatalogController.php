@@ -7,9 +7,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Peminjam\KatalogRequest;
 use App\Models\Barang;
 use App\Models\Kategori;
-use App\Models\Lokasi;
 use App\Models\Pengaturan;
 use App\Services\KetersediaanService;
+use App\Support\KreditFoto;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
 
@@ -29,7 +29,6 @@ class KatalogController extends Controller
                 ->where('nama', 'like', '%'.$request->q.'%')
                 ->orWhere('kode', 'like', '%'.$request->q.'%')))
             ->when($request->filled('kategori_id'), fn ($q) => $q->where('kategori_id', $request->kategori_id))
-            ->when($request->filled('lokasi_id'), fn ($q) => $q->whereHas('unit', fn ($u) => $u->where('lokasi_id', $request->lokasi_id)))
             ->orderBy('nama')
             ->get();
 
@@ -56,7 +55,6 @@ class KatalogController extends Controller
             'stok' => $stok,
             'rentang' => ['mulai' => $mulai, 'selesai' => $selesai, 'dipilih' => $request->filled('mulai')],
             'kategori' => Kategori::withCount('barang')->orderBy('nama')->get(),
-            'lokasi' => Lokasi::orderBy('nama')->get(),
             // Alat yang paling sering dipinjam (jumlah unit dari pinjaman yang sudah diambil)
             'populer' => Barang::query()
                 ->withSum(['peminjamanDetail as total_dipinjam' => fn ($q) => $q->whereHas('peminjaman', fn ($p) => $p->whereIn('status', [StatusPeminjaman::Dipinjam, StatusPeminjaman::Selesai]))], 'jumlah')
@@ -70,17 +68,16 @@ class KatalogController extends Controller
             ],
             'aturan' => [
                 'lama' => Pengaturan::angka(Pengaturan::LAMA_PINJAM_MAKS),
-                'unit' => Pengaturan::angka(Pengaturan::UNIT_MAKS_PER_AJUAN),
                 'penangguhan' => Pengaturan::angka(Pengaturan::LAMA_PENANGGUHAN_HARI),
             ],
             'adaFoto' => file_exists(public_path('images/hero-lab.jpg')),
-            'adaFilter' => $request->hasAny(['q', 'kategori_id', 'lokasi_id', 'mulai', 'tersedia']),
+            'adaFilter' => $request->hasAny(['q', 'kategori_id', 'mulai', 'tersedia']),
         ]);
     }
 
     public function show(Barang $barang, KetersediaanService $ketersediaan): View
     {
-        $barang->load(['kategori', 'unit.lokasi']);
+        $barang->load('kategori');
         $stok = $ketersediaan->hitung([$barang->id], today(), today())[$barang->id];
 
         // Alat lain di kategori yang sama
@@ -96,8 +93,14 @@ class KatalogController extends Controller
             'stok' => $stok,
             'lainnya' => $lainnya,
             'stokLain' => $ketersediaan->hitung($lainnya->pluck('id')->all(), today(), today()),
-            'lokasi' => $barang->unit->pluck('lokasi.nama')->unique()->values(),
             'maksHari' => Pengaturan::angka(Pengaturan::LAMA_PINJAM_MAKS),
+            'kreditFoto' => KreditFoto::untuk($barang),
         ]);
+    }
+
+    /** Daftar sumber & lisensi foto contoh alat. */
+    public function sumberFoto(): View
+    {
+        return view('peminjam.sumber-foto.index', ['kredit' => KreditFoto::semua()]);
     }
 }

@@ -105,13 +105,49 @@ class SerahPengembalianTest extends TestCase
         $this->serah($p, ['PRJ-002'])->assertSessionHas('success');
     }
 
-    public function test_serah_terima_hanya_dalam_jendela_pengambilan(): void
+    public function test_persetujuan_lama_tidak_kedaluwarsa_dan_tetap_bisa_diserahkan(): void
     {
         $belum = $this->buatPeminjaman($this->peminjam, 'disetujui', '2026-10-11', '2026-10-12', [$this->id('PRJ') => 1]);
         $lewat = $this->buatPeminjaman($this->peminjam, 'disetujui', '2026-10-08', '2026-10-12', [$this->id('LPT') => 1]);
 
         $this->serah($belum, ['PRJ-001'])->assertSessionHas('error', fn ($e) => str_contains($e, 'belum bisa diambil'));
-        $this->serah($lewat, ['LPT-001'])->assertSessionHas('error', fn ($e) => str_contains($e, 'Batas waktu pengambilan'));
+        $this->serah($lewat, ['LPT-001'])->assertSessionHas('success');
+        $this->assertSame('dipinjam', $lewat->fresh()->status->value);
+    }
+
+    public function test_serah_dan_pengembalian_stok_jumlah_bisa_sebagian(): void
+    {
+        $barang = Barang::create([
+            'kategori_id' => $this->buatBarang('TMP', 1)->kategori_id,
+            'kode' => 'BG500',
+            'metode_pencatatan' => 'jumlah',
+            'nama' => 'Botol kultur',
+        ]);
+        foreach (range(1, 3) as $_) {
+            UnitBarang::create(['barang_id' => $barang->id]);
+        }
+
+        $p = $this->buatPeminjaman($this->peminjam, 'disetujui', '2026-10-10', '2026-10-12', [$barang->id => 3]);
+        $this->actingAs($this->admin)->post("/admin/peminjaman/{$p->id}/serah", [
+            'jumlah_barang' => [$barang->id => 3],
+        ])->assertSessionHas('success');
+
+        $this->assertSame(3, PeminjamanUnit::where('peminjaman_id', $p->id)->count());
+        $this->assertSame(3, UnitBarang::where('barang_id', $barang->id)->where('status', StatusUnit::Dipinjam)->count());
+
+        $this->actingAs($this->admin)->post("/admin/pengembalian/{$p->id}", [
+            'tanggal_kembali' => '2026-10-10',
+            'barang' => [$barang->id => ['jumlah' => 1, 'kondisi' => 'baik']],
+        ])->assertSessionHas('success');
+        $this->assertSame('dipinjam', $p->fresh()->status->value);
+        $this->assertSame(1, PeminjamanUnit::where('peminjaman_id', $p->id)->whereNotNull('dikembalikan_pada')->count());
+
+        $this->actingAs($this->admin)->post("/admin/pengembalian/{$p->id}", [
+            'tanggal_kembali' => '2026-10-10',
+            'barang' => [$barang->id => ['jumlah' => 2, 'kondisi' => 'rusak', 'catatan' => 'Retak']],
+        ])->assertSessionHas('success');
+        $this->assertSame('selesai', $p->fresh()->status->value);
+        $this->assertSame(2, UnitBarang::where('barang_id', $barang->id)->where('status', StatusUnit::Perbaikan)->count());
     }
 
     public function test_tidak_bisa_serah_terima_ajuan_yang_belum_disetujui(): void
@@ -194,6 +230,14 @@ class SerahPengembalianTest extends TestCase
         $this->assertSame(StatusUnit::Perbaikan, $unit['PRJ-002']);
         $this->assertSame(StatusUnit::Hilang, $unit['PRJ-003']);
         $this->assertSame(KondisiUnit::Rusak, UnitBarang::where('kode_unit', 'PRJ-002')->value('kondisi'));
+
+        // Setiap perubahan tercatat di riwayat kondisi unit, terhubung ke transaksinya
+        $this->assertDatabaseHas('riwayat_kondisi_unit', [
+            'unit_barang_id' => UnitBarang::where('kode_unit', 'PRJ-002')->value('id'),
+            'jenis' => 'pengembalian', 'kondisi_lama' => 'baik', 'kondisi_baru' => 'rusak',
+            'status_lama' => 'dipinjam', 'status_baru' => 'perbaikan',
+            'peminjaman_id' => $p->id, 'dicatat_oleh' => $this->admin->id,
+        ]);
     }
 
     public function test_tanggal_kembali_mundur_dihitung_sesuai_tanggal_tersebut(): void
@@ -218,7 +262,7 @@ class SerahPengembalianTest extends TestCase
         ])->assertSessionHasErrors("unit.$id.kondisi");
         $this->actingAs($this->admin)->post("/admin/pengembalian/{$p->id}", [
             'tanggal_kembali' => '2026-10-10', 'unit' => [$id => ['pilih' => 0, 'kondisi' => 'baik']],
-        ])->assertSessionHas('error');
+        ])->assertSessionHasErrors('unit');
 
         $this->assertSame('dipinjam', $p->fresh()->status->value);
     }

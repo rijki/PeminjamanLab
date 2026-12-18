@@ -11,7 +11,7 @@ class ProsesKedaluwarsa extends Command
     protected $signature = 'peminjaman:kedaluwarsa
                             {--tanggal= : Simulasikan "hari ini" (format YYYY-MM-DD), untuk uji manual}';
 
-    protected $description = 'Ubah ajuan disetujui yang tidak diambil sampai batas waktu menjadi kedaluwarsa';
+    protected $description = 'Ajuan disetujui yang tidak diambil lewat batas pengaturan → kedaluwarsa (mati bila pengaturan 0)';
 
     public function handle(PeminjamanService $service): int
     {
