@@ -118,6 +118,7 @@ class BuktiPembatalanSyaratTest extends TestCase
     private function dataAjuan(array $ubah = []): array
     {
         return array_merge([
+            'token_ajuan' => (string) \Illuminate\Support\Str::ulid(),
             'name' => 'Budi Santoso', 'nomor_identitas' => 'J0301209876', 'email' => 'budi@contoh.test', 'no_hp' => '081234567890',
             'tujuan' => 'Praktikum kultur jaringan', 'tanggal_pinjam' => '2026-10-16', 'tanggal_rencana_kembali' => '2026-10-17',
             'items' => [['barang_id' => $this->barang->id, 'jumlah' => 1]],

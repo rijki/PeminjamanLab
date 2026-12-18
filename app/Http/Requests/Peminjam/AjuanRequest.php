@@ -71,6 +71,7 @@ class AjuanRequest extends FormRequest
 
             // Ajuan
             'tujuan' => ['required', 'string', 'min:5', 'max:500'],
+            'token_ajuan' => ['required', 'ulid'],
             // Wajib menyetujui syarat peminjaman (teks syarat diatur admin)
             'setuju_syarat' => ['accepted'],
             'kategori_pemakaian' => ['required', Rule::enum(KategoriPemakaian::class)],
@@ -178,6 +179,11 @@ class AjuanRequest extends FormRequest
     public function ajuan(): array
     {
         return $this->safe()->only(['tujuan', 'kategori_pemakaian', 'tanggal_pinjam', 'jam_pinjam', 'tanggal_rencana_kembali', 'jam_rencana_kembali', 'items']);
+    }
+
+    public function tokenAjuan(): string
+    {
+        return $this->validated('token_ajuan');
     }
 
     public function attributes(): array
