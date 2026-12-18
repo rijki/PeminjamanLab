@@ -538,7 +538,7 @@ php artisan schedule:work                                 # menjalankan jadwal s
 
 ## 7. Tes Otomatis (Feature Test)
 
-Jalankan: `php artisan test` (database terpisah `peminjaman_barang_test`). Hasil terakhir (refactor ULID + Enum): **189 tes lulus (1021 assertion)**.
+Jalankan: `php artisan test` (database terpisah `peminjaman_barang_test`). Hasil terakhir (17 Des 2026, setelah audit bug): **264 tes lulus (1581 assertion)**. Tabel di bawah adalah rincian awal; kelas tes yang ditambahkan kemudian dicatat di bagian 10–16.
 
 | Kelas tes | Jumlah | Cakupan |
 |---|---|---|
@@ -560,6 +560,7 @@ Jalankan: `php artisan test` (database terpisah `peminjaman_barang_test`). Hasil
 | **PerhitunganDendaTest** (Sprint 5) | 13 | Kalender (lintas bulan/tahun/kabisat), unit hilang, perkiraan, tarif berubah, laporan |
 | **KatalogFilterTest** (baru) | 4 | Katalog etalase: cari nama/kode, filter kategori & lokasi, cek tanggal + hanya tersedia, urutan & paginasi 9 alat |
 | ExampleTest (Feature + Unit) | 2 | Halaman awal = katalog publik |
+| **AuditBug17DesTest** (17 Des 2026) | 9 | Ajuan lewat tanggal, serah-terima lewat rencana kembali, email gagal, NIM huruf kecil, kode PJM, peringatan stok, tanggal kembali dari scan |
 
 ---
 
@@ -570,7 +571,14 @@ Jalankan: `php artisan test` (database terpisah `peminjaman_barang_test`). Hasil
 | D-01 | Sprint 5 | KS-06 | Pinjaman terlambat hanya memblokir stok s/d hari ini, sehingga ajuan untuk hari-hari berikutnya bisa disetujui walau unit belum kembali | Tinggi | Selesai | Aturan diubah: terlambat memblokir semua tanggal ke depan (KetersediaanService) |
 | D-02 | Sprint 5 | SU-08 | Label "memproses…" di indikator scanner kadang tetap tampil setelah proses selesai | Rendah | Selesai | Ganti `x-show` dengan `x-text` |
 | D-03 | Pasca Sprint 5 | AU-11 | (Dicegah sejak desain) reset password terbuka untuk email peminjam sehingga peminjam bisa memperoleh akun login | Tinggi | Selesai | Reset password dibatasi role admin |
-| | | | | | | |
+| D-04 | 17 Des 2026 | AB-01 | Ajuan menunggu yang rentang tanggalnya sudah lewat tetap bisa disetujui & diserahkan → peminjam langsung tercatat terlambat | Sedang–Tinggi | Selesai | setujui() & cekJendelaSerah() menolak (9a4aea7) |
+| D-05 | 17 Des 2026 | AB-02 | Email gagal terkirim → error 500 padahal data sudah tersimpan (ajuan ganda) | Sedang | Selesai | PeminjamanService::beriTahu() (9a4aea7) |
+| D-06 | 17 Des 2026 | AB-03 | Cek status menolak NIM yang diketik huruf kecil | Rendah–Sedang | Selesai | strcasecmp di StatusController (9a4aea7) |
+| D-07 | 17 Des 2026 | AB-04 | Kode jenis barang "PJM" bentrok dengan kode peminjaman saat scan | Rendah | Selesai | BarangRequest menolak PJM (9a4aea7) |
+| D-08 | 17 Des 2026 | AB-05 | Unit rusak/hilang tanpa peringatan ajuan disetujui yang kekurangan stok | Rendah | Selesai | KetersediaanService::peringatanKekurangan() (9a4aea7) |
+| D-09 | 17 Des 2026 | AB-06 | Pengembalian dari halaman scan bisa bertanggal kemarin | Rendah | Selesai | PengembalianRequest: dari_scan → hari ini (9a4aea7) |
+
+Cacat dari audit 20 Okt 2026 dicatat di bagian 13 (AU-01 s/d AU-04).
 
 ---
 
@@ -583,7 +591,7 @@ Jalankan: `php artisan test` (database terpisah `peminjaman_barang_test`). Hasil
 | Lulus / Gagal / Tertunda | ____ / ____ / ____ |
 | Persentase lulus | ____ % |
 | Kasus prioritas Tinggi (★) lulus | ____ / 80 |
-| Feature Test otomatis | 189 lulus / 0 gagal |
+| Feature Test otomatis | 264 lulus / 0 gagal (17 Des 2026) |
 | Cacat ditemukan (Kritis/Tinggi/Sedang/Rendah) | ____ |
 | Cacat masih terbuka | ____ |
 
@@ -656,3 +664,55 @@ Diperiksa dan aman: semua route /admin di bawah auth + role:admin; form publik d
 
 Hasil terakhir: **203 tes lulus**.
 
+## 14. Jadwal Pemakaian Alat (21 Okt 2026)
+
+| ID | Skenario | Langkah / Data uji | Hasil yang diharapkan | J | Tes otomatis | Hasil aktual | Status |
+|---|---|---|---|---|---|---|---|
+| JD-01 ★ | Timeline per unit | Admin → Transaksi → Jadwal Pemakaian, mulai 14 Okt | Balok dipinjam/terlambat/disetujui/menunggu di unit & tanggal yang benar; klik balok → detail | P | JadwalPemakaianTest | | |
+| JD-02 ★ | Versi publik | Buka /jadwal | Tanpa nama, kode PJM, dan ajuan menunggu | P | JadwalPemakaianTest | | |
+| JD-03 | Ajukan dari jadwal | Klik sel kosong 20 Okt | Form ajuan terisi alat & tanggal 20–21 Okt | P | JadwalPemakaianTest | | |
+| JD-04 | Unit perbaikan | Unit rusak | Baris abu-abu "Tidak tersedia", tidak menerima pesanan | N | JadwalPemakaianTest | | |
+| JD-05 | Per Alat & Ringkasan | Tab Per Alat / Ringkasan Mingguan | Terpakai/kapasitas per hari; metrik minggu | P | JadwalPemakaianTest | | |
+| JD-06 | Filter & validasi | Cari "Mikroskop"; tab=salah | Hanya unit cocok; tab salah ditolak | P/N | JadwalPemakaianTest | | |
+
+Hasil terakhir: **208 tes lulus**.
+
+## 15. Menu dirampingkan (21 Okt 2026)
+
+| ID | Skenario | Langkah | Hasil yang diharapkan | J | Tes otomatis | Hasil aktual | Status |
+|---|---|---|---|---|---|---|---|
+| MR-01 | Menu Pengembalian dihapus | Buka sidebar; buka /admin/pengembalian | Tidak ada menu Pengembalian; URL 404; tombol "Catat Pengembalian" di Peminjaman Aktif | P/N | SchedulerNotifikasiLaporanTest | | |
+| MR-02 ★ | Unduh dari Riwayat | Riwayat → filter status Selesai → Unduh PDF / Excel | File berisi hanya transaksi sesuai filter, periode tercantum di kop | P | RiwayatUnduhTest | | |
+| MR-03 | Laporan Transaksi dihapus | Buka /admin/laporan/peminjaman | 404; menu Laporan tinggal 4 | N | SchedulerNotifikasiLaporanTest | | |
+
+Hasil terakhir: **209 tes lulus**.
+
+
+## 16. Audit bug (17 Des 2026)
+
+| ID | Temuan | Tingkat | Perbaikan | Tes |
+|---|---|---|---|---|
+| AB-01 | Ajuan menunggu yang rentang tanggalnya sudah lewat tetap bisa disetujui dan diserahkan → pinjaman langsung "terlambat", peminjam terblokir & kena penangguhan | Sedang–Tinggi | `setujui()` menolak bila tanggal rencana kembali < hari ini; `cekJendelaSerah()` menolak serah-terima setelah tanggal rencana kembali (admin memakai "Tandai tidak diambil") | AuditBug17DesTest |
+| AB-02 | Email gagal terkirim (SMTP mati) menghasilkan error 500 padahal data sudah tersimpan → peminjam mengirim ulang, ajuan ganda | Sedang | `PeminjamanService::beriTahu()`: notifikasi dikirim dalam try/catch, kegagalan dicatat di log | AuditBug17DesTest |
+| AB-03 | Cek status membedakan huruf besar/kecil NIM (j0301… ditolak), padahal form ajuan tidak | Rendah–Sedang | `strcasecmp` di StatusController::cek | AuditBug17DesTest |
+| AB-04 | Kode jenis barang "PJM" diterima → unit PJM-001 dibaca halaman scan sebagai kode peminjaman | Rendah | BarangRequest menolak kode PJM | AuditBug17DesTest |
+| AB-05 | Unit diubah ke perbaikan/hilang (atau kembali rusak) tanpa peringatan ajuan disetujui yang jadi kekurangan stok | Rendah | `KetersediaanService::peringatanKekurangan()` → pesan merah berisi kode ajuan terdampak di ubah unit & pengembalian | AuditBug17DesTest |
+| AB-06 | Pengembalian dari halaman scan memakai tanggal saat halaman dibuka (lewat tengah malam tercatat kemarin) | Rendah | PengembalianRequest: `dari_scan=1` → tanggal kembali = hari ini (server) | AuditBug17DesTest |
+
+Juga diperiksa: N+1 di semua halaman GET (Model::preventLazyLoading) — tidak ada; penguncian transaksi setujui/serah/kembali/batal — aman.
+
+Hasil terakhir: **264 tes lulus**.
+
+
+## 17. Ajuan bersaing (18 Des 2026)
+
+Ajuan "menunggu" tetap tidak mengurangi stok; yang ditambahkan hanya informasi antrean dan alur tolak yang lebih cepat.
+
+| ID | Skenario | Langkah | Hasil yang diharapkan | J | Tes otomatis | Hasil aktual | Status |
+|---|---|---|---|---|---|---|---|
+| AJB-01 | Antrean di katalog & form | Ada ajuan menunggu Beaker Glass 1 unit; buka katalog, detail alat, form ajuan (pilih tanggal yang sama) | Sisa tidak berubah; tampil "1 unit sedang diajukan orang lain" (form: + saran pilih tanggal lain bila tidak cukup untuk semua) | P | AjuanBersaingTest | Sesuai (dicek di browser 18 Des 2026) | Lulus |
+| AJB-02 | Peringatan di panel verifikasi | Dua ajuan menunggu, alat & tanggal bertabrakan; buka detail ajuan yang lebih baru | Kotak "Ada 1 ajuan lain …" berisi kode, nama, tanggal, label "diajukan lebih dulu"; kolom "Diajukan lain" | P | AjuanBersaingTest | | |
+| AJB-03 ★ | Stok sudah habis | Ajuan lain disetujui lebih dulu; buka ajuan yang tersisa | Tombol Setujui nonaktif; pesan "Stok tidak cukup"; tombol "Tolak (stok tidak cukup)" dengan alasan sudah terisi | N | AjuanBersaingTest | | |
+| AJB-04 ★ | Setujui gagal karena stok | Dua admin/tab: setujui ajuan A lalu ajuan B | B tetap menunggu; pesan merah; form Tolak langsung terbuka berisi saran alasan; kirim → B ditolak & peminjam mendapat email | N | AjuanBersaingTest | | |
+
+Hasil terakhir: **269 tes lulus**.

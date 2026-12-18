@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Enums\MetodePencatatan;
 use App\Models\Barang;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -20,29 +21,24 @@ class BarangRequest extends FormRequest
         if ($this->filled('kode')) {
             $this->merge(['kode' => strtoupper(trim($this->input('kode')))]);
         }
+
+        // Checkbox tidak dikirim saat tidak dicentang
+        $this->merge(['hanya_di_lab' => $this->boolean('hanya_di_lab')]);
     }
 
     public function rules(): array
     {
-        $edit = $this->route('barang');
-        $rules = [
+        return [
             'kategori_id' => ['required', 'ulid', 'exists:kategori,id'],
-            'kode' => ['required', 'regex:/^[A-Z]{2,5}$/', Rule::unique('barang', 'kode')->ignore($edit)],
-            'tipe' => ['required', Rule::in(['unit', 'jumlah'])],
+            // "PJM" dicadangkan: unit PJM-001 akan dibaca halaman scan sebagai kode peminjaman (PJM-…)
+            'kode' => ['required', 'regex:/^[A-Z0-9]{2,5}$/', Rule::notIn(['PJM']), Rule::unique('barang', 'kode')->ignore($this->route('barang'))],
+            'metode_pencatatan' => ['required', Rule::enum(MetodePencatatan::class)],
+            'hanya_di_lab' => ['boolean'],
             'nama' => ['required', 'string', 'max:150'],
             'deskripsi' => ['nullable', 'string', 'max:2000'],
             'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'hapus_foto' => ['nullable', 'boolean'],
         ];
-
-        // Stok wajib hanya untuk tipe jumlah
-        if ($this->input('tipe') === 'jumlah') {
-            $rules['stok'] = ['required', 'integer', 'min:0'];
-        } else {
-            $rules['stok'] = ['nullable', 'integer', 'min:0'];
-        }
-
-        return $rules;
     }
 
     public function after(): array
@@ -56,6 +52,10 @@ class BarangRequest extends FormRequest
                 if ($barang && $barang->kode !== $this->input('kode') && $barang->unit()->exists()) {
                     $validator->errors()->add('kode', 'Kode tidak bisa diubah karena jenis barang ini sudah memiliki unit.');
                 }
+
+                if ($barang && $barang->metode_pencatatan->value !== $this->input('metode_pencatatan') && $barang->unit()->exists()) {
+                    $validator->errors()->add('metode_pencatatan', 'Metode pencatatan tidak bisa diubah karena jenis barang ini sudah memiliki stok.');
+                }
             },
         ];
     }
@@ -65,6 +65,7 @@ class BarangRequest extends FormRequest
         return [
             'kategori_id' => 'kategori',
             'kode' => 'kode barang',
+            'metode_pencatatan' => 'metode pencatatan',
             'nama' => 'nama barang',
         ];
     }
@@ -72,7 +73,8 @@ class BarangRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'kode.regex' => 'Kode barang harus 2–5 huruf (A–Z), misal PRJ.',
+            'kode.regex' => 'Kode barang harus 2–5 karakter huruf/angka, misal PRJ atau BG500.',
+            'kode.not_in' => 'Kode PJM dipakai untuk kode peminjaman. Pilih kode lain.',
         ];
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\KondisiUnit;
+use App\Enums\MetodePencatatan;
 use App\Models\Barang;
 use App\Models\UnitBarang;
 use Illuminate\Support\Collection;
@@ -14,7 +15,7 @@ class KodeUnitService
     /**
      * Buat $jumlah unit baru untuk satu jenis barang.
      *
-     * @param  array{lokasi_id:int, kondisi:string, tanggal_perolehan:?string}  $data
+     * @param  array{kondisi:string, tanggal_perolehan:?string, keterangan_perolehan?:?string}  $data
      * @return Collection<int, UnitBarang>
      */
     public function buatUnit(Barang $barang, array $data, int $jumlah): Collection
@@ -23,18 +24,22 @@ class KodeUnitService
             // Kunci baris barang agar dua admin yang menyimpan bersamaan tidak mendapat nomor yang sama
             Barang::whereKey($barang->id)->lockForUpdate()->first();
 
-            $nomor = $this->nomorTerakhir($barang->kode);
+            $nomor = $barang->metode_pencatatan === MetodePencatatan::Qr
+                ? $this->nomorTerakhir($barang->kode)
+                : 0;
             $unit = collect();
 
             for ($i = 1; $i <= $jumlah; $i++) {
                 $unit->push(UnitBarang::create([
                     'barang_id' => $barang->id,
-                    'lokasi_id' => $data['lokasi_id'],
-                    'kode_unit' => $this->format($barang->kode, $nomor + $i),
+                    'kode_unit' => $barang->metode_pencatatan === MetodePencatatan::Qr
+                        ? $this->format($barang->kode, $nomor + $i)
+                        : null,
                     'kondisi' => $data['kondisi'],
                     // Unit rusak/hilang tidak boleh berstatus tersedia
                     'status' => KondisiUnit::from($data['kondisi'])->statusUnit(),
                     'tanggal_perolehan' => $data['tanggal_perolehan'] ?? null,
+                    'keterangan_perolehan' => $data['keterangan_perolehan'] ?? null,
                 ]));
             }
 

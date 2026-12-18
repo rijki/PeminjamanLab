@@ -77,7 +77,7 @@ abstract class NotifikasiPeminjaman extends Notification
 
     protected function rentang(): string
     {
-        return $this->peminjaman->tanggal_pinjam->translatedFormat('d F Y').' s/d '
-            .$this->peminjaman->tanggal_rencana_kembali->translatedFormat('d F Y');
+        return $this->peminjaman->waktuPinjam('d F Y').' s/d '
+            .$this->peminjaman->waktuRencanaKembali('d F Y');
     }
 }

@@ -11,6 +11,7 @@ use App\Services\IdentitasPeminjamService;
 use App\Services\PeminjamanService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -20,14 +21,31 @@ class AjuanController extends Controller
 {
     public function create(Request $request): View
     {
+        $tanggalAwal = $this->tanggalAwal($request->query('tanggal_pinjam'));
+
         return view('peminjam.ajuan.create', [
-            'barang' => Barang::orderBy('nama')->get(['id', 'nama', 'kode']),
+            'barang' => Barang::orderBy('nama')->get(['id', 'nama', 'kode', 'metode_pencatatan', 'hanya_di_lab']),
+            'programStudi' => AjuanRequest::PROGRAM_STUDI,
             'barangDipilih' => $request->query('barang_id'),
+            // Dari halaman Jadwal: tanggal kosong yang diklik (tidak boleh sebelum hari ini)
+            'tanggalAwal' => $tanggalAwal,
+            'tanggalKembaliAwal' => Carbon::parse($tanggalAwal)->addDay()->toDateString(),
             'maksHari' => Pengaturan::angka(Pengaturan::LAMA_PINJAM_MAKS),
-            'maksUnit' => Pengaturan::angka(Pengaturan::UNIT_MAKS_PER_AJUAN),
             'syarat' => Pengaturan::teks(Pengaturan::SYARAT_PEMINJAMAN),
             'estimasiHari' => Pengaturan::angka(Pengaturan::ESTIMASI_PENINJAUAN_HARI),
+            'suratWajibHari' => Pengaturan::angka(Pengaturan::SURAT_WAJIB_LEBIH_DARI_HARI),
         ]);
+    }
+
+    private function tanggalAwal(mixed $nilai): string
+    {
+        try {
+            $tanggal = is_string($nilai) && $nilai !== '' ? Carbon::parse($nilai)->startOfDay() : today();
+        } catch (\Throwable) {
+            $tanggal = today();
+        }
+
+        return $tanggal->max(today())->toDateString();
     }
 
     /** Unduh template surat: unggahan admin bila ada, selain itu template bawaan. */
@@ -41,46 +59,19 @@ class AjuanController extends Controller
         return response()->download($file, 'Template Surat Permohonan Peminjaman Alat.'.pathinfo($file, PATHINFO_EXTENSION));
     }
 
-    public function scan(Request $request): \Illuminate\Http\JsonResponse
-    {
-        $kode = trim($request->input('kode', ''));
-        if ($kode === '') {
-            return response()->json(['message' => 'Kode kosong'], 422);
-        }
-
-        // Cek apakah kode merupakan kode unit (misal MKR-001)
-        $unit = \App\Models\UnitBarang::where('kode_unit', 'like', $kode)->first();
-        if ($unit) {
-            return response()->json([
-                'barang_id' => $unit->barang_id,
-                'nama' => $unit->barang->nama,
-                'kode' => $unit->barang->kode,
-            ]);
-        }
-
-        // Atau kode jenis barang langsung (misal MKR)
-        $barang = Barang::where('kode', 'like', $kode)->first();
-        if ($barang) {
-            return response()->json([
-                'barang_id' => $barang->id,
-                'nama' => $barang->nama,
-                'kode' => $barang->kode,
-            ]);
-        }
-
-        return response()->json(['message' => "Kode '{$kode}' tidak ditemukan."], 404);
-    }
-
     public function store(AjuanRequest $request, IdentitasPeminjamService $identitas, PeminjamanService $service): RedirectResponse
     {
         // Surat disimpan di disk privat (berisi data pribadi), hanya admin yang bisa membuka
-        $surat = $request->file('surat_peminjaman')->store('surat', 'local');
+        // Surat opsional, kecuali lama pinjam melebihi batas di pengaturan (dicek di AjuanRequest)
+        $surat = $request->hasFile('surat_peminjaman') ? $request->file('surat_peminjaman')->store('surat', 'local') : null;
 
         try {
             $peminjam = $identitas->cariAtauBuat($request->identitas());
             $peminjaman = $service->ajukan($peminjam, $request->ajuan() + ['surat_peminjaman' => $surat]);
         } catch (PeminjamanException $e) {
-            Storage::disk('local')->delete($surat);
+            if ($surat) {
+                Storage::disk('local')->delete($surat);
+            }
 
             return back()->withInput()->with('error', $e->getMessage());
         }

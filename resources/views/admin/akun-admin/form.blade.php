@@ -8,7 +8,7 @@
             @csrf
             @if ($edit) @method('PUT') @endif
 
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                     <x-input-label for="name" value="Nama *" />
                     <x-text-input id="name" name="name" class="mt-1 block w-full" :value="old('name', $akun->name)" required autofocus maxlength="255" />
@@ -36,7 +36,7 @@
 
             <fieldset class="rounded-2xl border border-marian-100 p-4">
                 <legend class="px-1 text-sm font-medium text-marian-700">{{ $edit ? 'Reset Password (kosongkan jika tidak diganti)' : 'Password *' }}</legend>
-                <div class="grid gap-4 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                         <x-input-label for="password" value="Password" />
                         <x-password-input id="password" name="password" class="mt-1 block w-full" autocomplete="new-password" :required="! $edit" />

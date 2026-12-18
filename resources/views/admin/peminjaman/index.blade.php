@@ -34,7 +34,7 @@
                             <td class="px-4 py-3">{{ $p->ringkasanBarang() }}</td>
                             <td class="whitespace-nowrap px-4 py-3">
                                 @if ($tab === 'disetujui')
-                                    {{ $p->tanggal_pinjam->translatedFormat('d M') }} – {{ $service->batasAmbil($p)->translatedFormat('d M Y') }}
+                                    Siap diambil sejak {{ $p->waktuPinjam() }}
                                 @else
                                     {{ $p->tanggal_rencana_kembali->translatedFormat('d M Y') }}
                                 @endif
@@ -50,7 +50,10 @@
                                 @if ($p->status === StatusPeminjaman::Disetujui)
                                     <x-link-button :href="route('admin.peminjaman.serah', $p)" class="!px-3">Serah-terima</x-link-button>
                                 @else
-                                    <x-link-button :href="route('admin.pengembalian.create', $p)" class="!px-3">Pengembalian</x-link-button>
+                                    @if ($p->isTerlambat())
+                                        <x-admin.tombol-wa :peminjaman="$p" class="me-1" />
+                                    @endif
+                                    <x-link-button :href="route('admin.pengembalian.create', $p)" class="!px-3">Catat Pengembalian</x-link-button>
                                 @endif
                             </td>
                         </tr>

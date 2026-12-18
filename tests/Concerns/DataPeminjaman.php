@@ -6,7 +6,6 @@ use App\Enums\StatusPeminjaman;
 use App\Enums\StatusUnit;
 use App\Models\Barang;
 use App\Models\Kategori;
-use App\Models\Lokasi;
 use App\Models\Peminjaman;
 use App\Models\PeminjamanUnit;
 use App\Models\UnitBarang;
@@ -21,14 +20,11 @@ trait DataPeminjaman
     protected function buatBarang(string $kode, int $jumlahUnit = 3, ?string $nama = null): Barang
     {
         $kategori = Kategori::firstOrCreate(['nama' => 'Umum']);
-        $lokasi = Lokasi::firstOrCreate(['nama' => 'Gudang']);
-
         $barang = Barang::create(['kategori_id' => $kategori->id, 'kode' => $kode, 'nama' => $nama ?? 'Barang '.$kode]);
 
         for ($i = 1; $i <= $jumlahUnit; $i++) {
             UnitBarang::create([
                 'barang_id' => $barang->id,
-                'lokasi_id' => $lokasi->id,
                 'kode_unit' => sprintf('%s-%03d', $kode, $i),
             ]);
         }

@@ -25,7 +25,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /** Peminjaman yang sudah disetujui (siap diambil) dan yang sedang dipinjam. */
 class PeminjamanController extends Controller
 {
-    public function index(Request $request, PeminjamanService $service): View
+    public function index(Request $request): View
     {
         $tab = in_array($request->tab, ['disetujui', 'dipinjam', 'terlambat'], true) ? $request->tab : 'disetujui';
 
@@ -44,7 +44,6 @@ class PeminjamanController extends Controller
                 'dipinjam' => Peminjaman::where('status', StatusPeminjaman::Dipinjam)->count(),
                 'terlambat' => Peminjaman::terlambat()->count(),
             ],
-            'service' => $service,
         ]);
     }
 
@@ -53,20 +52,44 @@ class PeminjamanController extends Controller
     {
         $peminjaman->load(['peminjam', 'verifikator', 'detail.barang', 'peminjamanUnit.unitBarang.barang']);
 
-        // Untuk ajuan menunggu: tampilkan sisa unit per barang pada rentang tanggalnya
-        $stok = $peminjaman->status === StatusPeminjaman::Menunggu
-            ? $ketersediaan->hitung($peminjaman->detail->pluck('barang_id')->all(), $peminjaman->tanggal_pinjam, $peminjaman->tanggal_rencana_kembali)
-            : [];
+        // Untuk ajuan menunggu: sisa unit per barang pada rentang tanggalnya, ajuan lain yang
+        // memperebutkan alat yang sama, dan saran alasan tolak bila stok sudah tidak cukup
+        $stok = [];
+        $bersaing = collect();
+        $saranTolak = null;
+        if ($peminjaman->status === StatusPeminjaman::Menunggu) {
+            $stok = $ketersediaan->hitung($peminjaman->detail->pluck('barang_id')->all(), $peminjaman->tanggal_pinjam, $peminjaman->tanggal_rencana_kembali, $peminjaman->id);
+            $bersaing = $ketersediaan->ajuanBersaing($peminjaman);
+            $kurang = $peminjaman->detail
+                ->filter(fn ($d) => $d->jumlah > ($stok[$d->barang_id]['sisa'] ?? 0))
+                ->mapWithKeys(fn ($d) => [$d->barang_id => $stok[$d->barang_id]['sisa'] ?? 0])
+                ->all();
+            $saranTolak = $kurang !== [] ? $service->saranAlasanStokKurang($peminjaman, $kurang) : null;
+        }
 
         return view('admin.peminjaman.show', [
             'peminjaman' => $peminjaman,
             'stok' => $stok,
-            'batasAmbil' => $service->batasAmbil($peminjaman),
+            'bersaing' => $bersaing,
+            'saranTolak' => $saranTolak,
             'punyaTerlambat' => $service->punyaPinjamanTerlambat($peminjaman->peminjam),
             // Panel verifikasi: riwayat keterlambatan & penangguhan peminjam
             'jumlahTerlambat' => User::whereKey($peminjaman->user_id)->withJumlahTerlambat()->value('jumlah_terlambat') ?? 0,
             'penangguhan' => $keterlambatan->pesanPenangguhan($peminjaman->peminjam, untukAdmin: true),
         ]);
+    }
+
+    /** Ajuan disetujui yang tidak diambil peminjam → kedaluwarsa (stok kembali bisa dipesan). */
+    public function tidakDiambil(Peminjaman $peminjaman, PeminjamanService $service): RedirectResponse
+    {
+        try {
+            $service->tandaiTidakDiambil($peminjaman);
+        } catch (PeminjamanException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('admin.peminjaman.show', $peminjaman)
+            ->with('success', "Ajuan {$peminjaman->kode_peminjaman} ditandai tidak diambil (kedaluwarsa). Peminjam sudah diberi email.");
     }
 
     /** Unduh PDF bukti peminjaman (kop lab, QR, identitas, barang, tanda tangan). */
@@ -98,8 +121,10 @@ class PeminjamanController extends Controller
         $peminjaman->load(['peminjam', 'detail.barang']);
 
         // Unit yang bisa dipilih: jenis sesuai ajuan, kondisi baik, status tersedia
-        $unit = UnitBarang::with(['barang', 'lokasi'])
-            ->whereIn('barang_id', $peminjaman->detail->pluck('barang_id'))
+        $barangQr = $peminjaman->detail->filter(fn ($detail) => $detail->barang->menggunakanQr())->pluck('barang_id');
+        $unit = UnitBarang::with('barang')
+            ->whereIn('barang_id', $barangQr)
+            ->whereNotNull('kode_unit')
             ->where('kondisi', KondisiUnit::Baik)
             ->where('status', StatusUnit::Tersedia)
             ->orderBy('kode_unit')
@@ -119,7 +144,12 @@ class PeminjamanController extends Controller
     public function serahkan(SerahTerimaRequest $request, Peminjaman $peminjaman, PeminjamanService $service): RedirectResponse
     {
         try {
-            $service->serahkan($peminjaman, $request->user(), $request->validated('kode_unit'));
+            $service->serahkan(
+                $peminjaman,
+                $request->user(),
+                $request->validated('kode_unit', []),
+                $request->validated('jumlah_barang', []),
+            );
         } catch (PeminjamanException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }

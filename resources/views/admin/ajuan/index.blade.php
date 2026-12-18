@@ -25,7 +25,7 @@
                                 <div class="text-xs text-marian-500">{{ $a->peminjam->nomor_identitas }}</div>
                             </td>
                             <td class="px-4 py-3">{{ $a->ringkasanBarang() }}</td>
-                            <td class="whitespace-nowrap px-4 py-3">{{ $a->tanggal_pinjam->translatedFormat('d M') }} – {{ $a->tanggal_rencana_kembali->translatedFormat('d M Y') }}</td>
+                            <td class="whitespace-nowrap px-4 py-3">{{ $a->waktuPinjam('d M') }} – {{ $a->waktuRencanaKembali('d M Y') }}<span class="block text-xs text-marian-500">{{ $a->kategori_pemakaian->labelSingkat() }}</span></td>
                             <td class="whitespace-nowrap px-4 py-3 text-marian-500">{{ $a->created_at->diffForHumans() }}</td>
                             <td class="px-4 py-3 text-right">
                                 <x-link-button :href="route('admin.peminjaman.show', $a)" class="!px-3">Verifikasi</x-link-button>

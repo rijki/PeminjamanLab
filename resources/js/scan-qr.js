@@ -4,7 +4,8 @@
  * Sumber kode yang didukung:
  *  1. Kamera (html5-qrcode, file lokal di public/vendor)
  *  2. Scanner USB 2D — bekerja seperti keyboard: mengetik sangat cepat lalu Enter/Tab
- *  3. Ketik manual + Enter
+ *  3. Foto QR dari aplikasi kamera HP (tanpa HTTPS)
+ *  4. Ketik manual + Enter
  * Semua masuk ke antrean yang diproses berurutan, sehingga tidak ada scan yang hilang.
  */
 
@@ -14,13 +15,34 @@ const MAKS_PANJANG_KODE = 100;
 const JEDA_SCAN_GANDA_MS = 2500;
 const BATAS_WAKTU_MS = 8000;
 
-/** Bersihkan kode hasil scan: karakter kontrol, spasi, prefix simbologi AIM (mis. "]Q1"). */
+/**
+ * Bersihkan kode hasil scan: karakter kontrol, spasi, prefix simbologi AIM (mis. "]Q1").
+ * QR label baru berisi alamat …/u/{kode} → ambil kodenya saja (sama dengan ScanService::normalisasi).
+ */
 export function bersihkanKode(kode) {
-    return String(kode ?? '')
+    const bersih = String(kode ?? '')
         .replace(/[\u0000-\u001F\u007F]/g, '')
         .trim()
         .replace(/^\][A-Za-z]\d/, '')
         .trim();
+    const alamat = bersih.match(/^https?:\/\/\S*\/u\/([A-Za-z0-9-]+)\/?(?:[?#].*)?$/i);
+
+    return alamat ? alamat[1] : bersih;
+}
+
+/** Foto kamera HP (bisa 12 MP) diperkecil ke sisi terpanjang 1600 px supaya QR cepat & andal terbaca. */
+async function perkecilFoto(file, maks = 1600) {
+    const gambar = await createImageBitmap(file).catch(() => null);
+    if (!gambar || Math.max(gambar.width, gambar.height) <= maks) return file;
+
+    const skala = maks / Math.max(gambar.width, gambar.height);
+    const kanvas = document.createElement('canvas');
+    kanvas.width = Math.round(gambar.width * skala);
+    kanvas.height = Math.round(gambar.height * skala);
+    kanvas.getContext('2d').drawImage(gambar, 0, 0, kanvas.width, kanvas.height);
+    const blob = await new Promise((r) => kanvas.toBlob(r, 'image/jpeg', 0.9));
+
+    return blob ? new File([blob], 'qr.jpg', { type: 'image/jpeg' }) : file;
 }
 
 function bisaDiketik(el) {
@@ -38,6 +60,7 @@ export default function halamanScan(cfg) {
         transaksi: null,
         pilihan: [],
         dipindai: [],
+        jumlahBarang: {},
         manual: '',
         pesan: { jenis: '', teks: '', n: 0 },
         sibuk: false,
@@ -46,6 +69,8 @@ export default function halamanScan(cfg) {
         scannerSiap: false,
         kamera: null,
         kameraAktif: false,
+        pembacaFoto: null,
+        membacaFoto: false,
         pesanKamera: '',
         // penampung ketikan cepat scanner USB saat fokus TIDAK di input manual
         _buf: { teks: '', waktu: 0, target: null, nilaiAwal: null, cepat: true },
@@ -148,7 +173,7 @@ export default function halamanScan(cfg) {
             this.proses(kode, 'manual');
         },
 
-        /** sumber: 'kamera' | 'scanner' | 'manual' | 'sistem' */
+        /** sumber: 'kamera' | 'scanner' | 'foto' | 'manual' | 'sistem' */
         proses(kodeMentah, sumber = 'manual') {
             const kode = bersihkanKode(kodeMentah);
 
@@ -162,7 +187,8 @@ export default function halamanScan(cfg) {
             // Cegah scan ganda: kode yang sama dalam 2,5 detik diabaikan (kamera/scanner sering membaca 2x)
             const sekarang = Date.now();
             const sama = kode.toUpperCase() === this.terakhir.kode && sekarang - this.terakhir.waktu < JEDA_SCAN_GANDA_MS;
-            if (sama && sumber !== 'manual') {
+            // Foto & ketik manual sengaja dilakukan pengguna, jadi tidak disaring
+            if (sama && !['manual', 'foto'].includes(sumber)) {
                 if (sumber === 'scanner') this.tampil('info', `${kode} diabaikan (scan ganda).`);
                 return;
             }
@@ -244,6 +270,9 @@ export default function halamanScan(cfg) {
             this.transaksi = t;
             this.pilihan = [];
             this.dipindai = [];
+            this.jumlahBarang = Object.fromEntries(t.detail
+                .filter(d => d.metode === 'jumlah')
+                .map(d => [d.barang_id, d.jumlah]));
             this.tampil('ok', `Transaksi ${t.kode} (${t.peminjam}) dibuka. Scan unitnya.`);
             this.bunyi(true);
             // Mode pengembalian dibuka dari scan unit: unit itu langsung dimasukkan
@@ -274,7 +303,11 @@ export default function halamanScan(cfg) {
         // ---------------------------------------------------------------
         jumlahTerscan(barangId) { return this.dipindai.filter(u => u.barang_id === barangId).length; },
         sudahDipindai(unitId) { return this.dipindai.some(u => u.unit_id === unitId); },
-        lengkap() { return !!this.transaksi && this.transaksi.detail.every(d => this.jumlahTerscan(d.barang_id) === d.jumlah); },
+        lengkap() {
+            return !!this.transaksi && this.transaksi.detail.every(d => d.metode === 'jumlah'
+                ? Number(this.jumlahBarang[d.barang_id]) === d.jumlah
+                : this.jumlahTerscan(d.barang_id) === d.jumlah);
+        },
         bisaSimpan() {
             if (!this.transaksi || this.sibuk) return false;
             return this.mode === 'serah' ? this.lengkap() && !this.transaksi.peringatan : this.dipindai.length > 0;
@@ -290,7 +323,7 @@ export default function halamanScan(cfg) {
             this.fokus();
         },
         reset() {
-            this.transaksi = null; this.pilihan = []; this.dipindai = []; this.antrean = [];
+            this.transaksi = null; this.pilihan = []; this.dipindai = []; this.jumlahBarang = {}; this.antrean = [];
             this.terakhir = { kode: '', waktu: 0 };
             this.tampil('', '');
             this.paksaFokus();
@@ -305,7 +338,7 @@ export default function halamanScan(cfg) {
             this.pesanKamera = '';
             // Browser hanya mengizinkan kamera di HTTPS atau localhost
             if (!window.isSecureContext || !navigator.mediaDevices) {
-                this.pesanKamera = 'Kamera tidak tersedia karena halaman tidak dibuka lewat HTTPS/localhost. Aktifkan SSL di Laragon lalu buka https://…, atau gunakan scanner USB / input manual.';
+                this.pesanKamera = 'Kamera langsung hanya bisa dipakai di HTTPS. Gunakan tombol "Foto QR" di atas — cara ini tetap bisa di HP tanpa HTTPS.';
                 return;
             }
             if (typeof window.Html5Qrcode === 'undefined') { this.pesanKamera = 'Library scan QR gagal dimuat.'; return; }
@@ -321,6 +354,30 @@ export default function halamanScan(cfg) {
             }
             this.fokus();
         },
+        /**
+         * Foto QR: input file dengan capture membuka aplikasi kamera HP. Berbeda dengan kamera langsung,
+         * cara ini tidak butuh HTTPS, jadi tetap bisa dipakai saat web dibuka lewat http://IP-laptop.
+         */
+        async scanFoto(e) {
+            const file = e.target.files?.[0];
+            e.target.value = ''; // supaya foto berikutnya dengan nama sama tetap terbaca
+            if (!file) return;
+            if (typeof window.Html5Qrcode === 'undefined') { this.tampil('gagal', 'Library scan QR gagal dimuat.'); return; }
+
+            this.membacaFoto = true;
+            try {
+                this.pembacaFoto = this.pembacaFoto || new window.Html5Qrcode('pembaca-foto');
+                const teks = await this.pembacaFoto.scanFile(await perkecilFoto(file), false);
+                this.proses(teks, 'foto');
+            } catch (err) {
+                this.tampil('gagal', 'QR tidak terbaca di foto. Foto ulang lebih dekat, tegak lurus, dan cukup terang.');
+                this.bunyi(false);
+            } finally {
+                this.membacaFoto = false;
+                this.fokus();
+            }
+        },
+
         async matikanKamera() {
             if (this.kamera && this.kameraAktif) { try { await this.kamera.stop(); } catch (e) { /* sudah berhenti */ } }
             this.kameraAktif = false;

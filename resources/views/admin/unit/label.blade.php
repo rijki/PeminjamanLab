@@ -16,7 +16,10 @@
     <div class="no-print border-b bg-white">
         <div class="mx-auto flex max-w-5xl flex-wrap items-end gap-3 px-4 py-4">
             <a href="{{ route('admin.unit.index') }}" class="text-sm text-marian-500 hover:text-marian-700">&larr; Unit Barang</a>
-            <h1 class="text-lg font-semibold text-marian-900">Cetak Label QR</h1>
+            <div>
+                <h1 class="text-lg font-semibold text-marian-900">Cetak Label QR</h1>
+                <p class="text-xs text-marian-500">Label per unit. Alat berdasarkan jumlah (tanpa kode unit) memakai <a href="{{ route('admin.label-jenis') }}" class="underline">label QR per jenis alat</a>.</p>
+            </div>
 
             <form method="GET" class="ms-auto flex flex-wrap items-end gap-2">
                 @foreach (request('unit', []) as $id)
@@ -27,12 +30,6 @@
                         <option value="">Semua barang</option>
                         @foreach ($barang as $b)
                             <option value="{{ $b->id }}" @selected(request('barang_id') == $b->id)>{{ $b->nama }}</option>
-                        @endforeach
-                    </x-select>
-                    <x-select name="lokasi_id" class="text-sm">
-                        <option value="">Semua lokasi</option>
-                        @foreach ($lokasi as $l)
-                            <option value="{{ $l->id }}" @selected(request('lokasi_id') == $l->id)>{{ $l->nama }}</option>
                         @endforeach
                     </x-select>
                 @endunless

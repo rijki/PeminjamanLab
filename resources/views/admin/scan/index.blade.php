@@ -8,6 +8,8 @@
             'urlCek' => route('admin.scan.cek-unit'),
             'urlSerah' => route('admin.peminjaman.serahkan', '__ID__'),
             'urlKembali' => route('admin.pengembalian.store', '__ID__'),
+            'urlFormSerah' => route('admin.peminjaman.serah', '__ID__'),
+            'urlFormKembali' => route('admin.pengembalian.create', '__ID__'),
             'hariIni' => now()->toDateString(),
         ]))" @beforeunload.window="matikanKamera()">
 
@@ -20,7 +22,7 @@
             @endforeach
         </div>
 
-        <div class="grid gap-6 lg:grid-cols-5">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
             {{-- Kiri: kamera + input manual --}}
             <div class="space-y-4 lg:col-span-2">
                 <div class="rounded-3xl bg-white p-4 shadow-lembut ring-1 ring-marian-100">
@@ -29,8 +31,16 @@
                         <button type="button" class="text-sm font-medium text-indigo-600 hover:text-indigo-800"
                                 x-text="kameraAktif ? 'Matikan kamera' : 'Nyalakan kamera'" @click="kameraAktif ? matikanKamera() : nyalakanKamera()"></button>
                     </div>
+                    {{-- Foto QR: membuka aplikasi kamera HP; bisa dipakai walau web tidak dibuka lewat HTTPS --}}
+                    <label class="mb-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-marian-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-marian-900"
+                           :class="membacaFoto && 'pointer-events-none opacity-60'">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
+                        <span x-text="membacaFoto ? 'Membaca QR…' : 'Foto QR dengan kamera HP'"></span>
+                        <input type="file" accept="image/*" capture="environment" class="sr-only" @change="scanFoto($event)">
+                    </label>
+                    <div id="pembaca-foto" class="hidden"></div>
                     <div id="pembaca-qr" class="overflow-hidden rounded-md bg-gray-900" x-show="kameraAktif"></div>
-                    <p class="text-sm text-marian-500" x-show="!kameraAktif && !pesanKamera">Kamera mati. Nyalakan untuk scan dengan kamera, atau pakai scanner USB / input manual di bawah.</p>
+                    <p class="text-sm text-marian-500" x-show="!kameraAktif && !pesanKamera">Di HP: tekan "Foto QR", potret QR unit, lalu hasilnya langsung diproses. Kamera langsung (scan terus-menerus) butuh HTTPS.</p>
                     <p class="rounded-md bg-marian-50 p-3 text-sm text-marian-800" x-show="pesanKamera" x-text="pesanKamera"></p>
                 </div>
 
@@ -123,9 +133,13 @@
                         <ul class="mt-2 space-y-1 text-sm" x-show="mode === 'serah'">
                             <template x-for="d in transaksi.detail" :key="d.barang_id">
                                 <li class="flex items-center justify-between rounded-2xl border px-3 py-2"
-                                    :class="jumlahTerscan(d.barang_id) === d.jumlah ? 'border-marian-400 bg-marian-100' : ''">
-                                    <span x-text="d.nama"></span>
-                                    <span class="font-semibold" x-text="jumlahTerscan(d.barang_id) + ' / ' + d.jumlah + (jumlahTerscan(d.barang_id) === d.jumlah ? ' ✔' : '')"></span>
+                                    :class="(d.metode === 'jumlah' ? Number(jumlahBarang[d.barang_id]) === d.jumlah : jumlahTerscan(d.barang_id) === d.jumlah) ? 'border-marian-400 bg-marian-100' : ''">
+                                    <span class="min-w-0 flex-1 truncate" x-text="d.nama + (d.metode === 'jumlah' ? ' (stok jumlah)' : '')"></span>
+                                    <template x-if="d.metode === 'jumlah'">
+                                        <input type="number" min="0" :max="d.jumlah" x-model.number="jumlahBarang[d.barang_id]"
+                                               class="w-20 rounded-xl border-marian-200 text-sm" :aria-label="'Jumlah ' + d.nama">
+                                    </template>
+                                    <span x-show="d.metode !== 'jumlah'" class="font-semibold" x-text="jumlahTerscan(d.barang_id) + ' / ' + d.jumlah + (jumlahTerscan(d.barang_id) === d.jumlah ? ' ✔' : '')"></span>
                                 </li>
                             </template>
                         </ul>
@@ -134,15 +148,16 @@
                         <p class="mt-2 text-sm text-marian-600" x-show="mode === 'kembali'">
                             Belum kembali:
                             <template x-for="u in transaksi.belum_kembali" :key="u.unit_id">
-                                <span class="me-1 inline-block rounded px-1.5 font-mono text-xs"
-                                      :class="sudahDipindai(u.unit_id) ? 'bg-marian-800 text-white line-through' : 'bg-marian-50'" x-text="u.kode_unit"></span>
+                                <span class="me-1 inline-block rounded px-1.5 text-xs"
+                                      :class="sudahDipindai(u.unit_id) ? 'bg-marian-800 text-white line-through' : 'bg-marian-50'"
+                                      x-text="u.kode_unit || (u.nama + ' (tanpa QR; gunakan form pengembalian)')"></span>
                             </template>
                         </p>
 
                         {{-- Daftar hasil scan --}}
                         <div class="mt-4 divide-y rounded-2xl border" x-show="dipindai.length > 0">
                             <template x-for="(u, i) in dipindai" :key="u.unit_id">
-                                <div class="grid items-center gap-2 p-3 sm:grid-cols-12">
+                                <div class="grid grid-cols-1 items-center gap-2 p-3 sm:grid-cols-12">
                                     <div class="sm:col-span-4">
                                         <span class="font-mono text-sm font-semibold" x-text="u.kode_unit"></span>
                                         <span class="block text-xs text-marian-500" x-text="u.nama"></span>
@@ -169,6 +184,9 @@
                             <input type="hidden" name="dari_scan" value="1">
                             <template x-if="mode === 'serah'">
                                 <div>
+                                    <template x-for="d in transaksi.detail.filter(barang => barang.metode === 'jumlah')" :key="d.barang_id">
+                                        <input type="hidden" :name="'jumlah_barang[' + d.barang_id + ']'" :value="jumlahBarang[d.barang_id]">
+                                    </template>
                                     <template x-for="u in dipindai" :key="u.unit_id">
                                         <input type="hidden" name="kode_unit[]" :value="u.kode_unit">
                                     </template>
@@ -191,6 +209,10 @@
                                 <span x-text="mode === 'serah' ? 'Selesaikan serah-terima' : 'Simpan pengembalian (' + dipindai.length + ' unit)'"></span>
                             </x-primary-button>
                             <p class="mt-1 text-xs text-marian-500" x-show="mode === 'serah' && !lengkap()">Tombol aktif setelah semua jenis barang lengkap.</p>
+                            <a x-show="mode === 'kembali' && transaksi.belum_kembali.some(u => !u.kode_unit)"
+                               :href="cfg.urlFormKembali.replace('__ID__', transaksi.id)" class="mt-3 inline-block text-sm font-semibold text-marian-800 underline">
+                                Catat pengembalian stok tanpa QR
+                            </a>
                         </form>
                     </div>
                 </template>

@@ -76,7 +76,6 @@
                 {{-- Angka aturan dipisah garis tipis, bukan kotak --}}
                 <dl class="mt-3 flex flex-wrap divide-x divide-white/20">
                     <div class="pr-6"><dd class="text-3xl font-extrabold">{{ $aturan['lama'] }}</dd><dt class="text-xs text-marian-100">hari maksimal</dt></div>
-                    <div class="px-6"><dd class="text-3xl font-extrabold">{{ $aturan['unit'] }}</dd><dt class="text-xs text-marian-100">unit per ajuan</dt></div>
                     <div class="pl-6">
                         <dd class="text-3xl font-extrabold">{{ $aturan['penangguhan'] > 0 ? $aturan['penangguhan'] : '—' }}</dd>
                         <dt class="text-xs text-marian-100">{{ $aturan['penangguhan'] > 0 ? 'hari penangguhan bila terlambat' : 'tanpa penangguhan' }}</dt>
@@ -97,7 +96,7 @@
     {{-- ================= KATALOG: sidebar filter di kiri, grid alat di kanan ================= --}}
     @php
         // Tautan filter mempertahankan filter lain; halaman kembali ke 1
-        $tautan = fn (array $ubah) => route('peminjam.katalog.index', array_filter(array_merge(request()->except('page'), $ubah), fn ($v) => $v !== null && $v !== '')).'#katalog';
+        $tautan = fn (array $ubah) => route('peminjam.katalog.index', array_filter(array_merge(request()->only(['q', 'kategori_id', 'mulai', 'selesai', 'tersedia']), $ubah), fn ($v) => $v !== null && $v !== '')).'#katalog';
         $label = 'block rounded-2xl px-3 py-2 text-sm transition';
     @endphp
     <section id="katalog" class="mt-14 scroll-mt-28 rounded-5xl bg-gradient-to-b from-marian-100 to-marian-50 p-4 sm:p-8" x-data="{ filter: false }">
@@ -108,7 +107,7 @@
             </div>
         </div>
 
-        <div class="mt-6 grid items-start gap-4 md:gap-6 md:[grid-template-columns:14rem_minmax(0,1fr)] lg:[grid-template-columns:16rem_minmax(0,1fr)]">
+        <div class="mt-6 grid grid-cols-1 items-start gap-4 md:gap-6 md:[grid-template-columns:14rem_minmax(0,1fr)] lg:[grid-template-columns:16rem_minmax(0,1fr)]">
             {{-- ---------- SIDEBAR FILTER ---------- --}}
             <div x-show="filter" x-transition.opacity @click="filter = false" class="fixed inset-0 z-40 bg-marian-950/40 md:hidden" style="display: none;"></div>
             <aside class="hidden space-y-6 rounded-4xl bg-white p-4 lg:p-5 shadow-lembut ring-1 ring-marian-100 md:sticky md:top-28 md:block" :class="filter && '!fixed inset-y-0 left-0 z-50 !block w-[85%] max-w-xs overflow-y-auto !rounded-none !rounded-r-4xl'">
@@ -119,7 +118,7 @@
                     </button>
                 </div>
                 <form method="GET" action="{{ route('peminjam.katalog.index') }}#katalog" class="space-y-6">
-                    @foreach (['kategori_id', 'lokasi_id'] as $tetap)
+                    @foreach (['kategori_id'] as $tetap)
                         @if (request($tetap))<input type="hidden" name="{{ $tetap }}" value="{{ request($tetap) }}">@endif
                     @endforeach
 
@@ -176,17 +175,6 @@
                     </ul>
                 </div>
 
-                {{-- Lokasi --}}
-                <div class="border-t border-marian-100 pt-5">
-                    <h3 class="text-sm font-extrabold uppercase tracking-wider text-marian-900">Lokasi</h3>
-                    <ul class="mt-3 space-y-1">
-                        <li><a href="{{ $tautan(['lokasi_id' => null]) }}" class="{{ $label }} {{ ! request('lokasi_id') ? 'bg-marian-800 font-semibold text-white' : 'text-marian-700 hover:bg-marian-50' }}">Semua lokasi</a></li>
-                        @foreach ($lokasi as $l)
-                            <li><a href="{{ $tautan(['lokasi_id' => $l->id]) }}" class="{{ $label }} {{ request('lokasi_id') === $l->id ? 'bg-marian-800 font-semibold text-white' : 'text-marian-700 hover:bg-marian-50' }}">{{ $l->nama }}</a></li>
-                        @endforeach
-                    </ul>
-                </div>
-
                 {{-- Paling sering dipinjam --}}
                 @if ($populer->isNotEmpty())
                     <div class="border-t border-marian-100 pt-5">
@@ -226,7 +214,7 @@
 
                 <div class="mt-4 grid grid-cols-2 md:mt-0 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 xl:gap-5">
                     @forelse ($barang as $b)
-                        <x-kartu-alat :barang="$b" :sisa="$stok[$b->id]['sisa'] ?? 0" />
+                        <x-kartu-alat :barang="$b" :sisa="$stok[$b->id]['sisa'] ?? 0" :diajukan="$stok[$b->id]['diajukan'] ?? 0" />
                     @empty
                         <div class="col-span-full rounded-4xl bg-white p-10 text-center text-marian-600 shadow-lembut ring-1 ring-marian-100">
                             Alat tidak ditemukan. <a href="{{ route('peminjam.katalog.index') }}#katalog" class="font-semibold text-marian-800 underline">Tampilkan semua</a>

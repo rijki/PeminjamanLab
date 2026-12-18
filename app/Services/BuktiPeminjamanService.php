@@ -8,7 +8,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 /** PDF bukti peminjaman: dipakai tombol cetak di admin dan lampiran email persetujuan. */
 class BuktiPeminjamanService
 {
-    public function __construct(private QrService $qr, private PeminjamanService $peminjaman) {}
+    public function __construct(private QrService $qr) {}
 
     public function namaFile(Peminjaman $p): string
     {
@@ -27,7 +27,6 @@ class BuktiPeminjamanService
         return Pdf::loadView('pdf.bukti-peminjaman', [
             'p' => $p,
             'qr' => $qr,
-            'batasAmbil' => $this->peminjaman->batasAmbil($p),
         ])->setPaper('a4')->setOption('isFontSubsettingEnabled', true)->output();
     }
 }

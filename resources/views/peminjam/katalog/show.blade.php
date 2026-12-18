@@ -6,10 +6,18 @@
 
     {{-- Satu panel: gambar di kiri, info di kanan (angka tanpa kotak terpisah) --}}
     <div class="mt-4 grid overflow-hidden rounded-5xl bg-white shadow-lembut ring-1 ring-marian-100 [grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr))]">
-        <div class="relative bg-gradient-to-br from-marian-900 via-marian-700 to-marian-500 p-6">
+        <div class="relative flex flex-col bg-gradient-to-br from-marian-900 via-marian-700 to-marian-500 p-6">
             <div aria-hidden="true" class="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10"></div>
             @if ($barang->foto)
-                <img src="{{ Storage::url($barang->foto) }}" alt="{{ $barang->nama }}" class="relative aspect-[4/3] h-full w-full rounded-4xl object-cover">
+                <img src="{{ Storage::url($barang->foto) }}" alt="{{ $barang->nama }}" class="relative aspect-[4/3] min-h-0 w-full flex-1 rounded-4xl object-cover">
+                @if ($kreditFoto)
+                    {{-- Atribusi wajib untuk foto berlisensi Creative Commons --}}
+                    <p class="relative mt-3 text-xs text-marian-100">
+                        Foto ilustrasi: <a href="{{ $kreditFoto['sumber'] }}" target="_blank" rel="noopener" class="underline hover:text-white">{{ $kreditFoto['pembuat'] }}</a>,
+                        @if ($kreditFoto['lisensi_url'])<a href="{{ $kreditFoto['lisensi_url'] }}" target="_blank" rel="noopener" class="underline hover:text-white">{{ $kreditFoto['lisensi'] }}</a>@else{{ $kreditFoto['lisensi'] }}@endif,
+                        via Wikimedia Commons
+                    </p>
+                @endif
             @else
                 <div class="relative flex aspect-[4/3] h-full w-full items-center justify-center text-white">
                     <x-ikon-alat :nama="$barang->nama" class="h-32 w-32" />
@@ -29,16 +37,15 @@
                 <div>
                     <dt class="text-xs text-marian-600">Tersedia hari ini</dt>
                     <dd class="mt-1 text-3xl font-extrabold text-marian-800">{{ $stok['sisa'] }}<span class="text-base font-semibold text-marian-400"> / {{ $stok['kapasitas'] }}</span></dd>
+                    @if ($stok['diajukan'] > 0)
+                        <dd class="mt-1 text-xs font-semibold text-magenta">{{ $stok['diajukan'] }} unit sedang diajukan orang lain (menunggu verifikasi)</dd>
+                    @endif
                 </div>
                 <div>
                     <dt class="text-xs text-marian-600">Lama pinjam maks.</dt>
                     <dd class="mt-1 text-3xl font-extrabold text-marian-900">{{ $maksHari }}<span class="text-base font-semibold text-marian-400"> hari</span></dd>
                 </div>
             </dl>
-
-            @if ($lokasi->isNotEmpty())
-                <p class="mt-4 text-sm text-marian-600"><span class="font-semibold text-marian-800">Lokasi:</span> {{ $lokasi->join(', ') }}</p>
-            @endif
 
             <div class="mt-auto flex flex-wrap gap-3 pt-6">
                 <a href="{{ route('peminjam.ajuan.create', ['barang_id' => $barang->id]) }}" class="inline-flex items-center gap-2 rounded-full bg-marian-800 px-6 py-3 text-sm font-bold text-white transition hover:bg-marian-900">
@@ -55,7 +62,7 @@
             <h2 class="text-xl font-extrabold text-marian-900">Alat lain di {{ $barang->kategori->nama }}</h2>
             <div class="mt-5 grid gap-5 [grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr))]">
                 @foreach ($lainnya as $b)
-                    <x-kartu-alat :barang="$b" :sisa="$stokLain[$b->id]['sisa'] ?? 0" />
+                    <x-kartu-alat :barang="$b" :sisa="$stokLain[$b->id]['sisa'] ?? 0" :diajukan="$stokLain[$b->id]['diajukan'] ?? 0" />
                 @endforeach
             </div>
         </section>

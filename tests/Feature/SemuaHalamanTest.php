@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Barang;
 use App\Models\Kategori;
-use App\Models\Lokasi;
 use App\Models\Peminjaman;
 use App\Models\UnitBarang;
 use App\Models\User;
@@ -34,7 +33,6 @@ class SemuaHalamanTest extends TestCase
         return [
             'barang' => Barang::value('id'),
             'kategori' => Kategori::value('id'),
-            'lokasi' => Lokasi::value('id'),
             'unit' => UnitBarang::value('id'),
             'peminjam' => User::peminjam()->value('id'),
             'akunAdmin' => User::admin()->value('id'),
@@ -76,13 +74,18 @@ class SemuaHalamanTest extends TestCase
         foreach (Peminjaman::all() as $p) {
             $this->actingAs($admin)->get(route('admin.peminjaman.show', $p))->assertOk();
             $this->get(route('admin.peminjaman.bukti', $p))->assertOk();
+            // Seeder menyertakan contoh surat peminjaman untuk setiap transaksi
+            $this->get(route('admin.peminjaman.surat', $p))->assertOk();
             $this->get(route('admin.peminjaman.serah', $p))->assertStatus($p->status->value === 'disetujui' ? 200 : 302);
             $this->get(route('admin.pengembalian.create', $p))->assertStatus($p->status->value === 'dipinjam' ? 200 : 302);
         }
-        foreach (['peminjaman', 'pengembalian', 'inventaris', 'keterlambatan', 'statistik'] as $jenis) {
+        foreach (['pengembalian', 'inventaris', 'keterlambatan', 'statistik'] as $jenis) {
             $this->get(route('admin.laporan.show', ['jenis' => $jenis, 'format' => 'pdf']))->assertOk();
             $this->get(route('admin.laporan.show', ['jenis' => $jenis, 'format' => 'excel']))->assertOk();
         }
+
+        $this->get(route('admin.riwayat.index', ['format' => 'pdf']))->assertOk();
+        $this->get(route('admin.riwayat.index', ['format' => 'excel']))->assertOk();
 
         $this->assertGreaterThan(30, $dibuka);
     }

@@ -6,6 +6,8 @@
         [Pengaturan::LAMA_PINJAM_MAKS, 'Lama pinjam maksimal', 'hari', 1, 90, 'Rentang tanggal pinjam sampai rencana kembali tidak boleh melebihi nilai ini.'],
         [Pengaturan::LAMA_PENANGGUHAN_HARI, 'Lama penangguhan setelah terlambat', 'hari', 0, 90, 'Peminjam yang mengembalikan terlambat tidak bisa mengajukan selama sekian hari sejak tanggal pengembalian. Isi 0 jika tanpa penangguhan.'],
         [Pengaturan::ESTIMASI_PENINJAUAN_HARI, 'Estimasi peninjauan ajuan', 'hari kerja', 1, 30, 'Ditampilkan di form ajuan sebagai perkiraan lama verifikasi.'],
+        [Pengaturan::SURAT_WAJIB_LEBIH_DARI_HARI, 'Surat wajib bila lama pinjam lebih dari', 'hari', 0, 90, 'Peminjaman yang lebih singkat boleh tanpa surat. Isi 0 jika surat tidak pernah wajib.'],
+        [Pengaturan::KEDALUWARSA_OTOMATIS_HARI, 'Kedaluwarsa otomatis bila tidak diambil', 'hari', 0, 30, 'Ajuan disetujui yang tidak diambil sekian hari setelah tanggal pinjam otomatis kedaluwarsa (dicek tiap pukul 00:05). Isi 0 untuk mematikan; admin tetap bisa menandai manual lewat tombol "Tandai tidak diambil".'],
     ];
 @endphp
 

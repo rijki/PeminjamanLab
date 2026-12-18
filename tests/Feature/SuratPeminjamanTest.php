@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\DataPeminjaman;
 use Tests\TestCase;
 
-/** Template surat, upload surat wajib di form ajuan, dan akses surat khusus admin. */
+/** Template surat, upload surat (wajib hanya bila lama pinjam > pengaturan), dan akses surat khusus admin. */
 class SuratPeminjamanTest extends TestCase
 {
     use DataPeminjaman, RefreshDatabase;
@@ -37,6 +37,7 @@ class SuratPeminjamanTest extends TestCase
             'tujuan' => 'Praktikum kultur jaringan', 'tanggal_pinjam' => '2026-10-16', 'tanggal_rencana_kembali' => '2026-10-17',
             'items' => [['barang_id' => $this->barang->id, 'jumlah' => 1]],
             'setuju_syarat' => '1',
+            'kategori_pemakaian' => 'laboratorium', 'jam_pinjam' => '08:00', 'jam_rencana_kembali' => '16:00',
             'surat_peminjaman' => UploadedFile::fake()->create('surat-budi.pdf', 300, 'application/pdf'),
         ], $ubah);
     }
@@ -46,7 +47,7 @@ class SuratPeminjamanTest extends TestCase
         Pengaturan::atur(Pengaturan::ESTIMASI_PENINJAUAN_HARI, 3);
 
         $this->get('/ajuan')->assertOk()
-            ->assertSee('Surat peminjaman wajib disiapkan sebelum dikirim.')
+            ->assertSee('Surat peminjaman wajib untuk peminjaman lebih dari 3 hari.')
             ->assertSee('Buka Template Surat')
             ->assertSee('Estimasi peninjauan maksimal 3 hari kerja.')
             ->assertSee('PDF, DOC, atau DOCX · maksimal 4 MB')
@@ -60,19 +61,40 @@ class SuratPeminjamanTest extends TestCase
         $this->assertStringContainsString('Template Surat Permohonan Peminjaman Alat.docx', $respon->headers->get('content-disposition'));
     }
 
-    public function test_surat_wajib_dan_format_ukuran_divalidasi(): void
+    public function test_surat_opsional_untuk_peminjaman_singkat(): void
     {
-        // Surat opsional, null boleh
-        $this->post('/ajuan', $this->dataAjuan(['surat_peminjaman' => null]))
-            ->assertSessionDoesntHaveErrors();
+        // 16 → 17 Okt = 1 hari, di bawah batas bawaan 3 hari
+        $this->post('/ajuan', $this->dataAjuan(['surat_peminjaman' => null]))->assertSessionHasNoErrors();
 
-        // Format salah
+        $p = Peminjaman::firstOrFail();
+        $this->assertNull($p->surat_peminjaman);
+        $this->actingAs(User::factory()->create(['role' => 'admin']))
+            ->get(route('admin.peminjaman.show', $p))->assertOk()->assertDontSee('Lihat Surat Peminjaman');
+    }
+
+    public function test_surat_wajib_bila_lama_pinjam_melebihi_pengaturan(): void
+    {
+        // 16 → 20 Okt = 4 hari > 3 hari
+        $this->post('/ajuan', $this->dataAjuan(['surat_peminjaman' => null, 'tanggal_rencana_kembali' => '2026-10-20']))
+            ->assertSessionHasErrors(['surat_peminjaman' => 'Surat peminjaman wajib diunggah untuk peminjaman lebih dari 3 hari.']);
+        // Tepat 3 hari masih boleh tanpa surat
+        $this->post('/ajuan', $this->dataAjuan(['surat_peminjaman' => null, 'tanggal_rencana_kembali' => '2026-10-19']))
+            ->assertSessionHasNoErrors();
+
+        // 0 = surat tidak pernah wajib
+        Pengaturan::atur(Pengaturan::SURAT_WAJIB_LEBIH_DARI_HARI, 0);
+        $this->post('/ajuan', $this->dataAjuan(['surat_peminjaman' => null, 'nomor_identitas' => 'J0301209877', 'email' => 'lain@contoh.test', 'tanggal_rencana_kembali' => '2026-10-22']))
+            ->assertSessionHasNoErrors();
+    }
+
+    public function test_format_dan_ukuran_surat_divalidasi(): void
+    {
         $this->post('/ajuan', $this->dataAjuan(['surat_peminjaman' => UploadedFile::fake()->image('foto.jpg')]))
             ->assertSessionHasErrors(['surat_peminjaman' => 'Surat peminjaman harus berformat PDF, DOC, atau DOCX.']);
-
-        // Ukuran > 4MB
         $this->post('/ajuan', $this->dataAjuan(['surat_peminjaman' => UploadedFile::fake()->create('besar.pdf', 5000, 'application/pdf')]))
             ->assertSessionHasErrors(['surat_peminjaman' => 'Ukuran surat peminjaman maksimal 4 MB.']);
+
+        $this->assertSame(0, Peminjaman::count());
     }
 
     public function test_surat_disimpan_privat_dan_hanya_admin_bisa_membuka(): void
@@ -107,8 +129,8 @@ class SuratPeminjamanTest extends TestCase
     {
         $admin = User::factory()->admin()->create();
         $data = [
-            'lama_pinjam_maks' => 7, 'unit_maks_per_ajuan' => 3, 'lama_penangguhan_hari' => 7, 'batas_ambil_hari' => 1,
-            'estimasi_peninjauan_hari' => 5, 'syarat_peminjaman' => 'Gunakan alat dengan hati-hati.',
+            'lama_pinjam_maks' => 7, 'lama_penangguhan_hari' => 7,
+            'estimasi_peninjauan_hari' => 5, 'surat_wajib_lebih_dari_hari' => 3, 'kedaluwarsa_otomatis_hari' => 0, 'syarat_peminjaman' => 'Gunakan alat dengan hati-hati.',
         ];
 
         $this->actingAs($admin)->put('/admin/pengaturan/aturan', $data + ['template_surat' => UploadedFile::fake()->create('virus.exe', 10)])
